@@ -1,18 +1,26 @@
+<div align="center">
+
+<img src="assets/logo/logo.svg" alt="Logo" width="120">
+
+[![Version](https://img.shields.io/badge/version-0.9.1%20(test)-af1d29.svg)](CHANGELOG.md)
+[![Licence](https://img.shields.io/github/license/Alliages/CBSh_visuel.svg)](LICENSE)
+[![Dépendances](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](index.html)
+[![Tout en local](https://img.shields.io/badge/traitement-100%25%20local-brightgreen.svg)](#partie-1--pour-les-utilisateurs)
+[![Page](https://img.shields.io/badge/page-en%20ligne-ff6800.svg)](https://alliages.github.io/CBSh_visuel/)
+
 # CBSh — Biotope de la parcelle
 
-Outil web gratuit de calcul et de comparaison du **CBSh** (coefficient de biotope surfacique harmonisé) pour **deux scénarios d'un même projet** (par exemple « projet de base » et « variante best »).
+**Calcul et comparaison du CBSh (coefficient de biotope surfacique harmonisé) pour deux scénarios d'un même projet.**
 
-**▶ Utiliser l'outil : [https://alliages.github.io/CBSh_visuel/](https://alliages.github.io/CBSh_visuel/)**
+**Version 0.9.1 : version test.** Les valeurs affichées au démarrage sont des données d'exemple. Retours bienvenus avant la première version annoncée (1.0).
 
-<p align="center">
-  <img src="docs/capture_accueil.png" alt="Onglet Accueil : cartes de résultat des scénarios A et B, plan illustré de la parcelle avec étiquettes cliquables, mosaïque surface → valeur écologique" width="720">
-</p>
+[Utiliser l'outil](https://alliages.github.io/CBSh_visuel/) · [Partie 1 — Utilisateurs](#partie-1--pour-les-utilisateurs) · [Partie 2 — Développeurs](#partie-2--pour-les-développeurs) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
-- Version : voir `VERSION` · historique : `CHANGELOG.md` · suite : `ROADMAP.md`
-- Licence : GPL-3.0 (`LICENSE`)
-- **Version 0.9.1 : version test.** Les valeurs affichées au démarrage sont des données d'exemple. Retours bienvenus avant la première version annoncée (1.0).
+<img src="docs/capture_accueil.png" alt="Onglet Accueil : cartes de résultat des scénarios A et B, plan illustré de la parcelle avec étiquettes cliquables, mosaïque surface → valeur écologique" width="720">
 
 > Le CBSh est un indicateur élaboré au sein du GT 7 – Biodiversité, piloté par le CSTB, dans le cadre du projet Cap 2030 (nomenclature de septembre 2024). L'outil en ligne du CSTB est propriétaire : seule la méthode est reprise ici.
+
+</div>
 
 ## Sommaire
 - [Partie 1 — Pour les utilisateurs](#partie-1--pour-les-utilisateurs)
