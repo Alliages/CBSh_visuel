@@ -121,13 +121,13 @@ function verifierDonnees(nomenclature, projet, zonesDonnees = null) {
   if (zonesDonnees) {
     const dejaVues = new Map();
     for (const z of zonesDonnees.zones) {
-      if (z.type === "info" && !z.info) erreurs.push(`Zone ${z.id} : texte d'information manquant`);
+      if (z.type === "info" && !z.info) erreurs.push(`Zone ${z.id} : texte d’information manquant`);
       if (z.type !== "saisie") continue;
       if (!categories.has(z.categorie)) erreurs.push(`Zone ${z.id} : catégorie inconnue (${z.categorie})`);
       for (const n of z.lignes ?? []) {
         const l = lignes.find((x) => x.n === n);
         if (!l) { erreurs.push(`Zone ${z.id} : ligne ${n} inexistante`); continue; }
-        if (typologies.get(l.typologie)?.categorie !== z.categorie) erreurs.push(`Zone ${z.id} : la ligne ${n} n'est pas de la catégorie ${z.categorie}`);
+        if (typologies.get(l.typologie)?.categorie !== z.categorie) erreurs.push(`Zone ${z.id} : la ligne ${n} n’est pas de la catégorie ${z.categorie}`);
         if (dejaVues.has(n)) erreurs.push(`Ligne ${n} : présente dans deux zones (${dejaVues.get(n)}, ${z.id})`);
         dejaVues.set(n, z.id);
       }
@@ -135,7 +135,7 @@ function verifierDonnees(nomenclature, projet, zonesDonnees = null) {
     // Toute ligne appartient à une zone (listée dans zones.json, ou mémorisée sur la ligne si elle a été créée) : 0.8.13
     const idsSaisie = new Set(zonesDonnees.zones.filter((z) => z.type === "saisie").map((z) => z.id));
     for (const l of lignes) {
-      if (!dejaVues.has(l.n) && !idsSaisie.has(l.zone)) erreurs.push(`Ligne ${l.n} : aucune zone de l'illustration`);
+      if (!dejaVues.has(l.n) && !idsSaisie.has(l.zone)) erreurs.push(`Ligne ${l.n} : aucune zone de l’illustration`);
     }
   }
   if (erreurs.length === 0) {

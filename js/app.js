@@ -1,4 +1,4 @@
-// CBSh visuel — interface (0.9.3) : onglets, chargement des données, rendu, saisie des surfaces du scénario actif (A ou B),
+// CBSh visuel — interface (0.9.4) : onglets, chargement des données, rendu, saisie des surfaces du scénario actif (A ou B),
 // bascule par les cartes de résultat, noms de scénarios modifiables, étiquettes cliquables de toutes les lignes (colonnes à gauche
 // et à droite de l'illustration), zones à 0 m² grisées, popup de zone sur 2 colonnes, suppression des lignes vides, aide,
 // sauvegarde locale, export / import JSON et export CSV, vue du ciel à l'échelle de la parcelle (dimensions déduites de la surface du scénario affiché, pastille « Parcelle »).
@@ -21,6 +21,7 @@ const { CHEMIN_NOMENCLATURE, CHEMIN_PROJET, CHEMIN_ZONES, CHEMIN_AXO, LANGUE,
         CLE_STOCKAGE, DIMENSION_MAX, DELAI_SAUVEGARDE_MS, DELAI_CONFIRMATION_MS, ERREURS_AFFICHEES, LIBELLE_ECO_AMENAGEABLES, TEXTES } = CBShConfig;
 const ONGLETS = ["accueil", "saisie", "aide"];             // identifiants : #onglet-<id> (bouton) et #panneau-<id> (contenu)
 const ONGLET_PAR_DEFAUT = "accueil";
+const PARAM_VUE = "vue", PARAM_SCENARIO = "scenario";     // paramètres d'URL : ?vue=ciel&scenario=B (0.9.4)
 const ETIQ_X_DROITE = PLAN_X_AXO + PLAN_LARGEUR_AXO + ETIQ_ECART_AXO;   // abscisse de la colonne de droite (1 090)
 const NBSP = " ";
 
@@ -54,13 +55,15 @@ let minuteurSauvegarde = null; // sauvegarde différée en attente (null = aucun
 let vueActive = "axo";          // affichage du plan de l'Accueil : "axo" (axonométrie) ou "ciel" (vue du ciel à l'échelle)
 let cleGrisage = null;         // zones actuellement grisées (clé) : le calque n'est refait que si elle change
 let declencheur = null;        // étiquette (ou surface de la vue du ciel) qui a ouvert la popup (redessinée à la validation : le focus lui est rendu par son n° de ligne)
-let brouillon = null;          // saisie en cours dans la popup : { zone, categorie, lignes: [lignes brouillon] } (rien n'est appliqué avant « Valider »)
+let brouillon = null;          // saisie en cours dans la popup : { zone, categorie, lignes: [lignes brouillon], initial } (rien n'est appliqué avant « Valider »)
+let avertiFermeture = false;   // la popup a déjà averti qu'une saisie non validée serait perdue (0.9.4)
 let afficherMenuParcelle = null;  // met à jour le menu « Parcelle » s'il est ouvert (fonction définie par initialiserParcelle, 0.9.3)
 
 // Éléments de la page (le script est chargé en fin de <body> : ils existent déjà)
 const boutons = ONGLETS.map((id) => document.getElementById(`onglet-${id}`));
 const panneaux = ONGLETS.map((id) => document.getElementById(`panneau-${id}`));
 const popup = document.getElementById("popup-zone");
+const pointeurFin = window.matchMedia("(pointer: fine)");   // souris : focus automatique dans un champ ; écran tactile : pas de clavier ouvert d'office (0.9.4)
 
 // ================= Onglets =================
 /** Affiche l'onglet demandé ; `majUrl` met à jour le fragment d'URL (#accueil / #saisie / #aide). */
@@ -73,6 +76,24 @@ function afficher(id, majUrl = true) {
     panneaux[i].hidden = !actif;
   });
   if (majUrl) history.replaceState(null, "", `#${id}`);
+}
+
+/** Onglet désigné par un fragment d'URL : l'onglet lui-même (#aide) ou celui qui contient l'élément (#aide-calcul) ; null sinon
+ *  (#contenu, le lien d'évitement, ou fragment inconnu : l'onglet ne change pas). */
+function ongletDuFragment(id) {
+  if (ONGLETS.includes(id)) return id;
+  const panneau = id ? document.getElementById(id)?.closest(".panneau") : null;
+  return panneau ? panneau.id.replace("panneau-", "") : null;
+}
+
+/** Suit le fragment de l'adresse : affiche son onglet et, pour une section (#aide-…), la fait défiler jusqu'en haut de l'écran. */
+function suivreFragment() {
+  const id = location.hash.slice(1);
+  const onglet = ongletDuFragment(id);
+  if (!onglet) return false;
+  afficher(onglet, false);
+  if (onglet !== id) document.getElementById(id).scrollIntoView({ block: "start" });
+  return true;
 }
 
 function initialiserOnglets() {
@@ -89,12 +110,15 @@ function initialiserOnglets() {
     });
   });
   document.querySelector(".marque").addEventListener("click", (e) => { e.preventDefault(); afficher(ONGLET_PAR_DEFAUT); });
-  window.addEventListener("hashchange", () => afficher(location.hash.slice(1), false));
-  afficher(location.hash.slice(1) || ONGLET_PAR_DEFAUT, false);
+  // Lien d'évitement : focus sur <main> sans changer l'adresse (le fragment désigne l'onglet)
+  document.querySelector(".lien-evitement").addEventListener("click", (e) => { e.preventDefault(); document.getElementById("contenu").focus(); });
+  window.addEventListener("hashchange", suivreFragment);
+  if (!suivreFragment()) afficher(ONGLET_PAR_DEFAUT, false);
 }
 
 // ================= Onglet Aide =================
-/** Sommaire de l'aide : un clic fait défiler jusqu'à la section ; la section courante (celle qui a franchi le haut de l'écran,
+/** Sommaire de l'aide (liens #aide-…, 0.9.4) : un clic fait défiler jusqu'à la section et met l'adresse à jour (Ctrl + clic ou clic du
+ *  milieu : nouvel onglet, géré par le navigateur) ; la section courante (celle qui a franchi le haut de l'écran,
  *  ou la dernière quand on est en bas de page) est repérée dans le sommaire. */
 function initialiserAide() {
   const panneau = document.getElementById("panneau-aide");
@@ -105,8 +129,13 @@ function initialiserAide() {
     lien.classList.toggle("actif", i === indice);
     if (i === indice) lien.setAttribute("aria-current", "true"); else lien.removeAttribute("aria-current");
   });
-  liens.forEach((lien, i) => lien.addEventListener("click", () => {
+  sections.forEach((section) => { section.tabIndex = -1; });          // le focus suit le lien (lecteurs d'écran, clavier)
+  liens.forEach((lien, i) => lien.addEventListener("click", (e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    history.replaceState(null, "", `#${sections[i].id}`);
     sections[i].scrollIntoView({ behavior: mouvementReduit.matches ? "auto" : "smooth", block: "start" });
+    sections[i].focus({ preventScroll: true });
   }));
   let attente = false;
   const majSommaire = () => {
@@ -146,7 +175,7 @@ function htmlBandeau(cat) {
 function htmlCelluleM2(cle, l, t) {
   const classe = `c-${cle.toLowerCase()}-m2`;
   if (cle !== scenarioActif) return `<div class="${classe}" role="cell" data-sortie="m2-${cle}-${l.n}"></div>`;
-  return `<div class="${classe}" role="cell"><input type="number" class="champ" min="0" step="any" inputmode="decimal" placeholder="—"
+  return `<div class="${classe}" role="cell"><input type="number" class="champ" min="0" step="any" inputmode="decimal" autocomplete="off" placeholder="—"
     data-ligne="${l.n}" aria-label="Surface en m², scénario ${cle}, ligne ${l.n} : ${esc(t.libelle)}"></div>`;
 }
 
@@ -269,6 +298,7 @@ function initialiserRenommage() {
 
 /** Tableau : un bandeau par catégorie, puis ses lignes ; champs du scénario actif à leur valeur courante. */
 function rendreTableau() {
+  signalerChamp(null, "");                                          // les champs sont recréés : message d'erreur retiré
   document.getElementById("tableau-corps").innerHTML = nomenclature.categories.map((cat) => {
     const lignes = projet.lignes.filter((l) => typologies.get(l.typologie).categorie === cat.cle);
     return lignes.length ? htmlBandeau(cat) + lignes.map(htmlLigne).join("") : "";
@@ -458,7 +488,7 @@ function rendreEtiquettes() {
       const yEtiq = haut + i * pas;
       const zero = surface === 0 ? " etiq--zero" : "";
       etiquettes += `<button type="button" class="etiq ${classeCat(t.categorie)}${zero}" data-ligne="${l.n}" data-zone="${zone.id}" style="--y:${yEtiq.toFixed(1)};--x:${xEtiq}" `
-        + `title="n° ${l.n} · ${esc(t.libelle)} · ${esc(l.precision ?? t.condition)} — cliquer pour saisir les surfaces" `
+        + `title="n° ${l.n} · ${esc(t.libelle)} · ${esc(l.precision ?? t.condition)} — cliquez pour saisir les surfaces" `
         + `aria-label="Saisir les surfaces, ligne ${l.n} : ${esc(nomEtiquette(l, t))} (${esc(zone.libelle)})">`
         + `<span class="etiq-n">${l.n}</span><span class="etiq-nom">${esc(nomEtiquette(l, t))}</span>`
         + `<span class="etiq-calc">${entier(surface)}${NBSP}m² × ${nfCoef.format(coef)}</span><span class="etiq-eco">${dec1(eco)}${NBSP}éco</span></button>`;
@@ -560,6 +590,17 @@ function definirVue(vue) {
   document.getElementById("sous-plan").textContent = TEXTES.sousPlan[vue];
   document.getElementById("aide-plan").textContent = TEXTES.aidePlan[vue];
   rendreVueCiel();
+  majParametresUrl();
+}
+
+/** Reflète la vue du plan et le scénario affiché dans l'adresse (?vue=ciel&scenario=B ; valeurs par défaut omises), sans toucher au
+ *  fragment (onglet) : un lien copié rouvre la même vue (0.9.4). */
+function majParametresUrl() {
+  const url = new URL(location.href);
+  const regler = (nom, valeur, defaut) => { if (valeur === defaut) url.searchParams.delete(nom); else url.searchParams.set(nom, valeur); };
+  regler(PARAM_VUE, vueActive, "axo");
+  regler(PARAM_SCENARIO, scenarioActif, SCENARIO_PAR_DEFAUT);
+  if (url.href !== location.href) history.replaceState(null, "", url);
 }
 
 function initialiserVue() {
@@ -642,7 +683,7 @@ function initialiserParcelle() {
     panneau.hidden = !ouvert;
     bouton.setAttribute("aria-expanded", String(ouvert));
     afficher();
-    if (ouvert) (champs.largeur.readOnly ? champs.profondeur : champs.largeur).focus();
+    if (ouvert && pointeurFin.matches) (champs.largeur.readOnly ? champs.profondeur : champs.largeur).focus();
   };
   const saisir = (cle) => {
     const champ = champs[cle];
@@ -709,6 +750,7 @@ function definirScenarioActif(cle) {
   rendreTableau();                                         // champs de saisie dans la colonne du scénario actif
   placerChampParcelle();
   recalculer();
+  majParametresUrl();
 }
 
 function initialiserBascule() {
@@ -740,11 +782,31 @@ function parcelleSaisie(champ) {
   return Number.isFinite(v) && v > 0 ? v : undefined;
 }
 
+/** Message d'erreur d'un champ du tableau (0.9.4) : affiché sous le champ et relié à lui par aria-describedby ; `texte` vide le retire
+ *  (champ null : retiré quel que soit le champ). */
+function signalerChamp(champ, texte) {
+  const message = document.getElementById("message-saisie");
+  const relie = document.querySelector(`[aria-describedby="${message.id}"]`);
+  if (!texte) {
+    if (champ === null || champ === relie) { relie?.removeAttribute("aria-describedby"); message.hidden = true; }
+    return;
+  }
+  relie?.removeAttribute("aria-describedby");
+  champ.setAttribute("aria-describedby", message.id);
+  message.textContent = texte;
+  message.hidden = false;
+  const cadre = message.parentElement;                     // .tableau-defil (défilement horizontal possible)
+  const c = champ.getBoundingClientRect(), r = cadre.getBoundingClientRect();
+  message.style.left = `${c.right - r.left + cadre.scrollLeft}px`;
+  message.style.top = `${c.bottom - r.top + 6}px`;
+}
+
 function initialiserSaisie() {
   const champParcelle = document.getElementById("champ-parcelle");
   champParcelle.addEventListener("input", () => {
     const v = parcelleSaisie(champParcelle);
     champParcelle.setAttribute("aria-invalid", String(v === undefined));
+    signalerChamp(champParcelle, v === undefined ? TEXTES.parcelleForceeInvalide : "");
     if (v === undefined) return;                           // valeur invalide : le calcul garde la dernière valeur valide
     scenarioCourant().surface_parcelle = v;
     recalculer();
@@ -754,6 +816,7 @@ function initialiserSaisie() {
     if (parcelleSaisie(champParcelle) !== undefined) return;
     champParcelle.value = scenarioCourant().surface_parcelle ?? "";
     champParcelle.setAttribute("aria-invalid", "false");
+    signalerChamp(champParcelle, "");
   });
   const corps = document.getElementById("tableau-corps");
   corps.addEventListener("click", (e) => {                 // ✕ d'une ligne vide dans les deux scénarios : suppression immédiate
@@ -772,6 +835,7 @@ function initialiserSaisie() {
     if (!champ) return;
     const surface = surfaceSaisie(champ);
     champ.setAttribute("aria-invalid", String(surface === null));
+    signalerChamp(champ, surface === null ? TEXTES.surfaceInvalide(champ.dataset.ligne) : "");
     if (surface === null) return;                          // valeur invalide : le calcul garde la dernière valeur valide
     projet.lignes.find((l) => l.n === Number(champ.dataset.ligne)).surfaces[scenarioActif] = surface;
     recalculer();
@@ -783,6 +847,7 @@ function initialiserSaisie() {
     const l = projet.lignes.find((x) => x.n === Number(champ.dataset.ligne));
     champ.value = l.surfaces[scenarioActif] ? String(l.surfaces[scenarioActif]) : "";
     champ.setAttribute("aria-invalid", "false");
+    signalerChamp(champ, "");
   });
 }
 
@@ -940,7 +1005,7 @@ function htmlLignePopup(d, i) {
     <div class="ligne-popup-g">${htmlChoixLigne(brouillon.categorie)}</div>
     <div class="ligne-popup-d">
       <div class="popup-surface"><label>Surface <input type="number" class="champ champ--popup" min="0" step="any" inputmode="decimal"
-        value="${d.surface || ""}" placeholder="0"></label><span>m²</span>${ref}</div>
+        value="${d.surface || ""}" placeholder="ex. 120"></label><span>m²</span>${ref}</div>
       <div class="popup-resultat"></div>
     </div>
   </section>`;
@@ -959,7 +1024,7 @@ function htmlPopup() {
     <button type="button" class="btn btn--ajout" data-action="ajouter-ligne">+ Ajouter une typologie</button>
   </div>
   <footer class="popup-pied">
-    <span class="popup-pied-espace"></span>
+    <p class="popup-avertissement" role="alert"></p>
     <button type="button" class="btn" data-action="annuler">Annuler</button>
     <button type="button" class="btn btn--plein" data-action="valider">Valider dans ${scenarioActif}</button>
   </footer>`;
@@ -981,10 +1046,10 @@ function htmlPopupFacade() {
     <h2 id="popup-titre" class="popup-titre"><span class="info" aria-hidden="true">i</span>Façade végétalisée</h2>
     <p class="popup-sous">${esc(f.precision)}</p>
     <p class="popup-alerte">Non comptabilisée dans le CBSh</p>
-    <p class="popup-note">Le CBSh repose sur les surfaces en projection horizontale (sol et toitures) : une façade n'entre pas dans le calcul.
+    <p class="popup-note">Le CBSh repose sur les surfaces en projection horizontale (sol et toitures) : une façade n’entre pas dans le calcul.
       Elle peut toutefois être mentionnée dans le rapport.</p>
     <div class="popup-surface"><label for="popup-facade-surface">Surface indicative</label>
-      <input type="number" class="champ champ--popup" id="popup-facade-surface" min="0" step="any" inputmode="decimal" value="${f.surface || ""}" placeholder="0"><span>m²</span></div>
+      <input type="number" class="champ champ--popup" id="popup-facade-surface" min="0" step="any" inputmode="decimal" value="${f.surface || ""}" placeholder="ex. 12"><span>m²</span></div>
     <label class="choix choix--inconnu"><input type="checkbox" id="popup-facade-mention"${f.mentionnee ? " checked" : ""}>
       <span class="choix-nom">Mentionner dans le rapport (hors CBSh)</span></label>
     <div class="popup-resultat"><p class="res-calc">Contribution au CBSh : <b>0${NBSP}m² éco</b></p></div>
@@ -1012,7 +1077,7 @@ function htmlPopupZones(categorie) {
   return `${htmlBandeauPopup()}
   <div class="popup-corps">
     <h2 id="popup-titre" class="popup-titre"><span class="pastille-cat ${classeCat(categorie)}"></span>${esc(libelleCategorie(categorie))}</h2>
-    <p class="popup-sous">Zone de l'illustration qui recevra la surface</p>
+    <p class="popup-sous">Zone de l’illustration qui recevra la surface</p>
     <div class="choix-categories">${boutons}</div>
   </div>
   <footer class="popup-pied"><span class="popup-pied-espace"></span><button type="button" class="btn" data-action="annuler">Annuler</button></footer>`;
@@ -1065,8 +1130,29 @@ function rendreLignesPopup() {
 // ---------- Ouverture, saisie, validation ----------
 function montrerPopup() {
   if (!popup.open) popup.showModal();
+  avertiFermeture = false;
   popup.querySelector("input:checked")?.scrollIntoView({ block: "nearest" });
-  popup.querySelector(".champ--popup")?.focus();                        // focus sur une surface (plutôt que sur le 1er choix)
+  if (pointeurFin.matches) popup.querySelector(".champ--popup")?.focus();   // focus sur une surface (plutôt que sur le 1er choix) ; pas sur écran tactile
+}
+
+/** Vrai si la saisie de la popup diffère de son état à l'ouverture. */
+const brouillonModifie = () => brouillon !== null && JSON.stringify(brouillon.lignes) !== brouillon.initial;
+
+/** Fermeture sans « Valider » demandée par Échap ou un clic sur le fond (0.9.4) : avec une saisie en cours, le premier essai avertit
+ *  seulement (le second ferme). « Annuler » ferme toujours. Renvoie vrai si la popup peut se fermer. */
+function fermetureAutorisee() {
+  if (!brouillonModifie() || avertiFermeture) return true;
+  avertiFermeture = true;
+  popup.querySelector(".popup-avertissement").textContent = TEXTES.brouillonNonValide(scenarioActif);
+  return false;
+}
+
+/** Une modification après l'avertissement le retire (le prochain Échap avertira de nouveau). */
+function retirerAvertissement() {
+  if (!avertiFermeture) return;
+  avertiFermeture = false;
+  const message = popup.querySelector(".popup-avertissement");
+  if (message) message.textContent = "";
 }
 
 // ---------- Grisage hors zone sélectionnée ----------
@@ -1106,12 +1192,13 @@ function ouvrirPopup(idZone, { ajouter = false, ligne = null } = {}) {
   else {
     brouillon = { zone, categorie: zone.categorie, lignes: lignesDeZone(zone).map(ligneBrouillon) };
     if (ajouter || brouillon.lignes.length === 0) brouillon.lignes.push(nouvelleLigneBrouillon(zone.categorie));
+    brouillon.initial = JSON.stringify(brouillon.lignes);              // état de référence : fermer sans rien changer ne demande rien
     popup.innerHTML = htmlPopup();
     rendreLignesPopup();
   }
   montrerPopup();
   const i = brouillon?.lignes.findIndex((d) => d.ligne?.n === ligne) ?? -1;
-  if (ligne !== null && i >= 0) popup.querySelector(`.ligne-popup[data-i="${i}"] .champ--popup`)?.focus();
+  if (ligne !== null && i >= 0 && pointeurFin.matches) popup.querySelector(`.ligne-popup[data-i="${i}"] .champ--popup`)?.focus();
 }
 
 /** Vrai si la ligne vaut 0 m² dans tous les scénarios. */
@@ -1173,6 +1260,7 @@ function initialiserPopup() {
     } else if (el.name === "typo") {
       d.typologie = Number(el.value);
     }
+    retirerAvertissement();
     majPopup();
   });
 
@@ -1188,12 +1276,13 @@ function initialiserPopup() {
       el.setAttribute("aria-invalid", String(v === null));
       d.surfaceValide = v !== null;
       if (v !== null) d.surface = v;
+      retirerAvertissement();
       majPopup();
     }
   });
 
   popup.addEventListener("click", (e) => {
-    if (e.target === popup) { popup.close(); return; }                   // clic sur le fond
+    if (e.target === popup) { if (fermetureAutorisee()) popup.close(); return; }     // clic sur le fond (saisie en cours : avertit d'abord)
     const categorie = e.target.closest("[data-categorie]")?.dataset.categorie;
     if (categorie) {                                                      // 2e étape : zone (directement si la catégorie n'en a qu'une)
       const zones = zonesDeSaisie(categorie);
@@ -1208,6 +1297,7 @@ function initialiserPopup() {
     if (action === "annuler") { popup.close(); return; }
     if (!brouillon) return;
     const i = indexCarte(e.target);
+    retirerAvertissement();
     if (action === "ajouter-ligne") {
       brouillon.lignes.push(nouvelleLigneBrouillon(brouillon.categorie));
       rendreLignesPopup();
@@ -1221,9 +1311,12 @@ function initialiserPopup() {
     else if (action === "valider") { validerPopup(); popup.close(); }
   });
 
+  popup.addEventListener("cancel", (e) => { if (!fermetureAutorisee()) e.preventDefault(); });   // Échap (saisie en cours : avertit d'abord)
+
   popup.addEventListener("close", () => {
     if (popup.open) return;               // « close » est asynchrone : une nouvelle popup est déjà ouverte, on ne touche à rien
     brouillon = null;
+    avertiFermeture = false;
     document.querySelectorAll(".zone-axo--ouverte").forEach((el) => el.classList.remove("zone-axo--ouverte"));
     retirerFocus();
     if (declencheur) document.querySelector(`${declencheur.matches(".vc-cellule") ? ".vc-cellule" : ".etiq"}[data-ligne="${declencheur.dataset.ligne}"]`)?.focus();
@@ -1330,14 +1423,22 @@ function initialiserMenuProjet() {
   const bouton = document.getElementById("bouton-projet");
   const panneau = document.getElementById("menu-projet");
   const entree = document.getElementById("fichier-projet");
-  const reinitialiser = panneau.querySelector('[data-projet="reinitialiser"]');
-  const texteReinit = reinitialiser.textContent;
   let minuteur = null;
 
+  /** Confirmation en deux clics (retour à l'exemple, import par-dessus des saisies) : le premier clic change le libellé du bouton,
+   *  le second (dans le délai) confirme. Renvoie vrai si l'action est confirmée. */
   const annulerConfirmation = () => {
     clearTimeout(minuteur);
-    reinitialiser.removeAttribute("data-confirmer");
-    reinitialiser.textContent = texteReinit;
+    panneau.querySelectorAll("[data-confirmer]").forEach((b) => { b.removeAttribute("data-confirmer"); b.textContent = b.dataset.libelle; });
+  };
+  const confirme = (bouton, texte) => {
+    if (bouton.hasAttribute("data-confirmer")) { annulerConfirmation(); return true; }
+    annulerConfirmation();
+    bouton.dataset.libelle = bouton.textContent;
+    bouton.setAttribute("data-confirmer", "");
+    bouton.textContent = texte;
+    minuteur = setTimeout(annulerConfirmation, DELAI_CONFIRMATION_MS);
+    return false;
   };
   const ouvrir = (ouvert) => {
     panneau.hidden = !ouvert;
@@ -1351,16 +1452,15 @@ function initialiserMenuProjet() {
   panneau.addEventListener("focusout", (e) => { if (e.relatedTarget && !e.relatedTarget.closest(".menu-projet")) ouvrir(false); });
 
   panneau.addEventListener("click", (e) => {
-    const action = e.target.closest("[data-projet]")?.dataset.projet;
+    const bouton = e.target.closest("[data-projet]");
+    const action = bouton?.dataset.projet;
     if (action === "exporter-json") { telecharger(JSON.stringify(projet, null, 2) + "\n", nomFichier(projet, "json"), "application/json"); ouvrir(false); }
-    else if (action === "importer") entree.click();
+    else if (action === "importer") {
+      if (sauvegardeActive && !confirme(bouton, TEXTES.confirmerImport)) return;    // des saisies seraient remplacées : confirmation (0.9.4)
+      entree.click();
+    }
     else if (action === "reinitialiser") {
-      if (!reinitialiser.hasAttribute("data-confirmer")) {            // premier clic : demande de confirmation (efface les saisies)
-        reinitialiser.setAttribute("data-confirmer", "");
-        reinitialiser.textContent = "Confirmer : effacer mes saisies";
-        minuteur = setTimeout(annulerConfirmation, DELAI_CONFIRMATION_MS);
-        return;
-      }
+      if (!confirme(bouton, TEXTES.confirmerReinitialisation)) return;            // premier clic : demande de confirmation (efface les saisies)
       abandonnerSauvegarde();
       try { localStorage.removeItem(CLE_STOCKAGE); } catch { /* stockage inaccessible : rien à effacer */ }
       location.reload();
@@ -1414,7 +1514,10 @@ async function demarrer() {
   initialiserVue();
   initialiserParcelle();
   window.addEventListener("pagehide", () => { if (minuteurSauvegarde !== null) sauvegarder(); });      // écrit la saisie en attente avant de quitter
+  const parametres = new URLSearchParams(location.search);          // ?scenario=B&vue=ciel : priment sur la sauvegarde (lien partagé)
+  if (projet.scenarios.some((s) => s.cle === parametres.get(PARAM_SCENARIO))) scenarioActif = parametres.get(PARAM_SCENARIO);
   definirScenarioActif(scenarioActif);                     // rend le tableau, place le champ de la parcelle et calcule
+  definirVue(parametres.get(PARAM_VUE) === "ciel" ? "ciel" : "axo");
   if (restauration) afficherMessage(restauration.texte, restauration.erreur);
 }
 

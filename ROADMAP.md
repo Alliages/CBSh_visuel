@@ -9,10 +9,10 @@ Décisions de conception et spécification détaillée : voir `claude/PASSATION_
 - [x] Représentation symbolique : une zone = une grande catégorie (la noue = toute la catégorie « eau »)
 - [x] Logo « Pousse » et favicons
 
-## Synthèse (état à la 0.9.3, version test)
-**Fonctionne** : calcul CBSh de deux scénarios (A, B) avec comparaison, vérifié sur un cas de référence ; Accueil (axonométrie cliquable, légendes à gauche et à droite, zones à 0 m² grisées, cartes de bascule ; vue du ciel à l'échelle, dimensions déduites de la surface du scénario affiché) ; saisie par popups de zone et par tableau (ajout, suppression des lignes vides) ; noms de scénarios modifiables ; onglet Aide intégré ; sauvegarde automatique dans le navigateur ; export / import JSON ; export CSV pour Excel. Réglages regroupés dans `js/config.js`. 59 tests Node (calcul, cas de référence, données, validation, CSV, configuration, vue du ciel).
+## Synthèse (état à la 0.9.4, version test)
+**Fonctionne** : calcul CBSh de deux scénarios (A, B) avec comparaison, vérifié sur un cas de référence ; Accueil (axonométrie cliquable, légendes à gauche et à droite, zones à 0 m² grisées, cartes de bascule ; vue du ciel à l'échelle, dimensions déduites de la surface du scénario affiché) ; saisie par popups de zone et par tableau (ajout, suppression des lignes vides) ; noms de scénarios modifiables ; onglet Aide intégré ; sauvegarde automatique dans le navigateur ; export / import JSON ; export CSV pour Excel. Réglages regroupés dans `js/config.js`. 62 tests Node (calcul, cas de référence, données, validation, CSV, configuration, vue du ciel, page). Audits d'interface (impeccable, Web Interface Guidelines) traités en 0.9.4.
 **Pour la 1.0** (première version annoncée et diffusée) : retours des testeurs de la 0.9.0 ; mise en page mobile (< 900 px) ; source du texte « végétalisation et photovoltaïque ».
-**Prochaine version technique (0.9.4)** : découper `app.js` (formats, étiquettes, popups, sauvegarde/import) et tester la logique pure extraite ; alléger l'axo.
+**Prochaine version technique (0.9.5)** : découper `app.js` (formats, étiquettes, popups, sauvegarde/import) et tester la logique pure extraite ; alléger l'axo.
 **Après** : confort de saisie (confirmations, « Appliquer aussi à A », « Créer B à partir de A »), modes d'affichage de l'axo, 4 états du protocole GT 7.
 
 ## Développement (GitHub Pages statique HTML/CSS/JS)
@@ -35,7 +35,8 @@ Décisions de conception et spécification détaillée : voir `claude/PASSATION_
 - [x] 0.9.1 nouveaux scénarios d'exemple : A = valeurs par défaut (CBSh 0,206), B = variante « best » (0,382), mêmes surfaces par zone ; lignes 13 à 17 (valeurs par défaut)
 - [x] 0.9.2 vue du ciel à l'échelle de la parcelle (sélecteur Axonométrie | Vue du ciel, pastille « Parcelle L × P », cotes, clic vers les popups)
 - [x] 0.9.3 correction : dimensions de la parcelle déduites de la surface du scénario affiché (rectangle d'or, largeur ou profondeur figée par un cadenas)
-- [ ] 0.9.4 découpage de `app.js` en scripts (formats, étiquettes, popups, sauvegarde) et tests de la logique pure ; allègement de l'axo
+- [x] 0.9.4 corrections des audits d'interface (Web Interface Guidelines P1 à P3) : contraste et taille minimale des textes, plus de débordement à 390 px, lien d'évitement, sommaire de l'aide en liens, avertissement avant de perdre une saisie ou de remplacer un projet, messages d'erreur reliés aux champs, vue et scénario dans l'adresse
+- [ ] 0.9.5 découpage de `app.js` en scripts (formats, étiquettes, popups, sauvegarde) et tests de la logique pure ; allègement de l'axo ; indice de défilement du tableau sur écran étroit
 
 ## Idées / évolutions
 - [ ] Vue du ciel : tranches de sol / coupes sur les bords du plan ; modes Catégorie, Strates et Coef. (boutons encore inactifs) ; popup de la zone choisie directement depuis le plan

@@ -241,7 +241,7 @@ test("zones : une ligne en double dans deux zones ou de mauvaise catégorie est 
   const z = copie(zones);
   z.zones.find((x) => x.id === "bande-est").lignes.push(4);             // ligne 4 = toiture : mauvaise catégorie et déjà prise
   const msg = verifierDonnees(nomenclature, projet, z).join(" ");
-  assert.match(msg, /Zone bande-est : la ligne 4 n'est pas de la catégorie ev/);
+  assert.match(msg, /Zone bande-est : la ligne 4 n’est pas de la catégorie ev/);
   assert.match(msg, /Ligne 4 : présente dans deux zones/);
   z.zones.find((x) => x.id === "stabilise").lignes.push(99);
   assert.match(verifierDonnees(nomenclature, projet, z).join(" "), /ligne 99 inexistante/);
@@ -495,4 +495,38 @@ test("aide : le texte ne dit plus que la somme doit être égale à la parcelle"
   assert.doesNotMatch(html, /doit être égale/);
   assert.match(html, /ne peut pas dépasser la surface de la parcelle/);
   assert.match(html, /enregistrées automatiquement dans ce navigateur/);
+});
+
+// ================= 0.9.4 : corrections de l'audit « Web Interface Guidelines » =================
+test("index.html : lien d'évitement, sommaire de l'aide en liens, en-têtes A / B distincts, légende sans style en ligne", () => {
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf-8");
+  assert.match(html, /<a class="lien-evitement" href="#contenu">/);
+  assert.match(html, /<main id="contenu" tabindex="-1">/);
+  const liens = [...html.matchAll(/<a class="aide-lien[^"]*" href="#([^"]+)" data-aide-section="([^"]+)"/g)];
+  assert.equal(liens.length, 6);
+  for (const [, cible, section] of liens) assert.equal(cible, section);
+  assert.doesNotMatch(html, /<button[^>]*data-aide-section/);
+  for (const col of ["c-a-m2", "c-a-eco", "c-b-m2", "c-b-eco"]) {
+    assert.match(html, new RegExp(`class="${col}" role="columnheader">[^<]*<span class="visuellement-cache">, scénario ${col[2].toUpperCase()}</span>`));
+  }
+  assert.doesNotMatch(html, /class="vc-pastille"[^>]*style=/);
+  assert.match(html, /id="message-saisie"/);
+  assert.match(html, /<meta name="theme-color" content="#efede8">/);
+});
+
+test("textes affichés : apostrophe typographique (’) dans index.html et les messages de config.js", () => {
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf-8");
+  assert.doesNotMatch(html, /[a-zà-ÿ]'[a-zà-ÿ]/i, "apostrophe droite dans index.html");
+  const textes = JSON.stringify(Object.entries(globalThis.CBShConfig.TEXTES).map(([cle, v]) => (typeof v === "function" ? v("x", "y", true) : v)));
+  assert.doesNotMatch(textes, /[a-zà-ÿ]'[a-zà-ÿ]/i, "apostrophe droite dans TEXTES");
+  assert.doesNotMatch(html + textes, /Cliquer /, "impératif : « Cliquez »");
+});
+
+test("confirmations et erreurs de saisie : textes présents, à la 2e personne", () => {
+  const { TEXTES } = globalThis.CBShConfig;
+  assert.match(TEXTES.confirmerReinitialisation, /vos saisies/);
+  assert.match(TEXTES.confirmerImport, /vos saisies/);
+  assert.match(TEXTES.brouillonNonValide("B"), /Valider dans B/);
+  assert.match(TEXTES.surfaceInvalide(7), /^Ligne 7 :/);
+  assert.match(lireFichierProjet("{pas du json", nomenclature, zones).erreurs[0], /Exporter le projet/);
 });

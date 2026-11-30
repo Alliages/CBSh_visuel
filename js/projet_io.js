@@ -48,7 +48,7 @@ function validerProjet(brut, nomenclature, zonesDonnees) {
     if (!BLOCAGES_PARCELLE.includes(blocage)) erreurs.push(`Parcelle : dimension figée inconnue (${String(blocage).slice(0, 20)}).`);
     for (const d of ["largeur", "profondeur"]) {
       const v = parcelle[d];
-      if (v != null && !(estNombre(v) && v > 0 && v <= DIMENSION_MAX)) erreurs.push(`Parcelle : ${d} invalide (nombre supérieur à 0 et d'au plus ${DIMENSION_MAX} m).`);
+      if (v != null && !(estNombre(v) && v > 0 && v <= DIMENSION_MAX)) erreurs.push(`Parcelle : ${d} invalide (nombre supérieur à 0 et d’au plus ${DIMENSION_MAX} m).`);
     }
     if (blocage !== "auto" && parcelle[blocage] == null) erreurs.push(`Parcelle : valeur de la ${blocage} figée manquante.`);
   }
@@ -100,7 +100,7 @@ function validerProjet(brut, nomenclature, zonesDonnees) {
   // Toute ligne doit appartenir à une zone de l'illustration (listée dans zones.json, ou mémorisée sur la ligne). Les listes de
   // zones.json ne sont pas comparées au projet : une ligne supprimée y reste citée.
   for (const l of propre.lignes) {
-    if (!zoneDeLigne(l, zonesDonnees)) erreurs.push(`Ligne ${l.n} : aucune zone de l'illustration.`);
+    if (!zoneDeLigne(l, zonesDonnees)) erreurs.push(`Ligne ${l.n} : aucune zone de l’illustration.`);
   }
   return erreurs.length ? { projet: null, erreurs } : { projet: propre, erreurs: [] };
 }
@@ -109,7 +109,7 @@ function validerProjet(brut, nomenclature, zonesDonnees) {
 function lireFichierProjet(texte, nomenclature, zonesDonnees) {
   if (texte.length > TAILLE_FICHIER_MAX) return { projet: null, erreurs: ["Fichier trop volumineux pour un projet CBSh."] };
   let o;
-  try { o = JSON.parse(texte); } catch { return { projet: null, erreurs: ["Le fichier n'est pas un JSON valide."] }; }
+  try { o = JSON.parse(texte); } catch { return { projet: null, erreurs: ["Le fichier n’est pas un JSON valide : importez un fichier exporté par l’outil (menu « Projet » → « Exporter le projet »)."] }; }
   if (o && o.format === FORMAT && o.projet) o = o.projet;               // enveloppe de sauvegarde acceptée aussi
   return validerProjet(o, nomenclature, zonesDonnees);
 }
