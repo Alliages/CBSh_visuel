@@ -8,9 +8,9 @@
 (function () {
 // ================= Réglages (voir config.js) =================
 const { CLE_STOCKAGE, FORMAT, VERSION_FORMAT, CLES_SCENARIOS, NOM_SCENARIO_MAX, TEXTE_MAX, ZONE_ID_MAX, LIGNES_MAX, TAILLE_FICHIER_MAX,
-        SEPARATEUR_CSV, DECIMALES_M2, DECIMALES_CBSH, BLOCAGES_PARCELLE, DIMENSION_MAX } = globalThis.CBShConfig;
+        SEPARATEUR_CSV, DECIMALES_M2, DECIMALES_CBSH, BLOCAGES_PARCELLE, DIMENSION_MAX, TEXTES } = globalThis.CBShConfig;
 
-const { verifierDonnees, zoneDeLigne, SURFACE_MAX } = globalThis.CBShCalcul;
+const { indexerTypologies, verifierDonnees, zoneDeLigne, SURFACE_MAX } = globalThis.CBShCalcul;
 
 // ================= Sauvegarde locale =================
 /** Enveloppe enregistrée dans le navigateur : le projet, le scénario affiché et l'origine (« auto » ou « import »). */
@@ -40,7 +40,7 @@ function validerProjet(brut, nomenclature, zonesDonnees) {
   if (!brut || typeof brut !== "object" || Array.isArray(brut)) return { projet: null, erreurs: ["Le fichier ne contient pas un projet CBSh."] };
   const { parcelle, scenarios, facade_vegetalisee: facade, lignes } = brut;
 
-  // Parcelle (0.9.3) : dimension figée (« auto » si absente, cas des fichiers d'avant 0.9.3) et valeurs des dimensions ;
+  // Parcelle : dimension figée (« auto » si absente, cas des fichiers d'avant 0.9.3) et valeurs des dimensions ;
   // l'ancienne « surface » est ignorée (la surface vient des scénarios : forcée, sinon Σ des surfaces).
   const blocage = parcelle?.blocage ?? "auto";
   if (!parcelle || typeof parcelle !== "object" || Array.isArray(parcelle)) erreurs.push("Parcelle : réglage attendu.");
@@ -107,7 +107,7 @@ function validerProjet(brut, nomenclature, zonesDonnees) {
 
 /** Lit le texte d'un fichier .json importé (projet seul, ou enveloppe de sauvegarde) ; renvoie { projet, erreurs }. */
 function lireFichierProjet(texte, nomenclature, zonesDonnees) {
-  if (texte.length > TAILLE_FICHIER_MAX) return { projet: null, erreurs: ["Fichier trop volumineux pour un projet CBSh."] };
+  if (texte.length > TAILLE_FICHIER_MAX) return { projet: null, erreurs: [TEXTES.importTropGros] };
   let o;
   try { o = JSON.parse(texte); } catch { return { projet: null, erreurs: ["Le fichier n’est pas un JSON valide : importez un fichier exporté par l’outil (menu « Projet » → « Exporter le projet »)."] }; }
   if (o && o.format === FORMAT && o.projet) o = o.projet;               // enveloppe de sauvegarde acceptée aussi
@@ -129,21 +129,22 @@ function celluleNombre(x, decimales) {
 }
 
 /**
- * CSV du projet : une ligne par surface, puis la synthèse (totaux, parcelle, CBSh, écart B − A).
+ * CSV du projet : une ligne par surface, puis la synthèse (totaux, parcelle, CBSh, écart variante − base).
  * @param {Object} resultats  résultats de calculerScenario par clé de scénario
  */
 function genererCsv(projet, nomenclature, resultats) {
-  const typo = new Map(nomenclature.typologies.map((t) => [t.id, t]));
+  const typo = indexerTypologies(nomenclature);
   const categorie = new Map(nomenclature.categories.map((c) => [c.cle, c.libelle]));
   const strate = new Map(nomenclature.strates.map((s) => [s.cle, s.libelle]));
-  const [a, b] = CLES_SCENARIOS;
+  const [a, b] = CLES_SCENARIOS;                        // base, variante : écart = b − a
+  const ecart = `${b} − ${a}`;
   const nom = Object.fromEntries(projet.scenarios.map((s) => [s.cle, s.nom]));
   const ligneCsv = (cellules) => cellules.join(SEPARATEUR_CSV);
   const m2 = (x) => celluleNombre(x, DECIMALES_M2);
   const sortie = [];
 
   sortie.push(ligneCsv(["N°", "Catégorie", "Typologie", "Précision", "Strates", "Coefficient",
-    ...[a, b].flatMap((c) => [`Surface ${c} — ${nom[c]} (m²)`, `m² éco ${c} — ${nom[c]}`]), "Écart m² éco (B − A)"].map(celluleTexte)));
+    ...[a, b].flatMap((c) => [`Surface ${c} — ${nom[c]} (m²)`, `m² éco ${c} — ${nom[c]}`]), `Écart m² éco (${ecart})`].map(celluleTexte)));
   for (const l of projet.lignes) {
     const t = typo.get(l.typologie);
     const [ra, rb] = [resultats[a].parLigne.get(l.n), resultats[b].parLigne.get(l.n)];
@@ -154,7 +155,7 @@ function genererCsv(projet, nomenclature, resultats) {
     ]));
   }
 
-  sortie.push("", ligneCsv(["Synthèse", `Scénario ${a} — ${nom[a]}`, `Scénario ${b} — ${nom[b]}`, "Écart B − A"].map(celluleTexte)));
+  sortie.push("", ligneCsv(["Synthèse", `Scénario ${a} — ${nom[a]}`, `Scénario ${b} — ${nom[b]}`, `Écart ${ecart}`].map(celluleTexte)));
   const [ta, tb] = [resultats[a], resultats[b]];
   const synthese = [
     ["Surface saisie (m²)", ta.surfaceTotale, tb.surfaceTotale, DECIMALES_M2],
@@ -170,7 +171,7 @@ function genererCsv(projet, nomenclature, resultats) {
 
 /** Nom de fichier : « cbsh_<nom du projet>_<aaaa-mm-jj>.<extension> » (nom réduit à des caractères sûrs). */
 function nomFichier(projet, extension, date = new Date()) {
-  const base = (projet.nom || "projet").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "projet";
+  const base = (projet.nom || "projet").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "projet";
   return `cbsh_${base}_${date.toISOString().slice(0, 10)}.${extension}`;
 }
 

@@ -1,9 +1,13 @@
-# Génère assets/aide_cbsh_nomenclature.svg : nomenclature CBSh aux couleurs de l'application.
-# Usage (depuis la racine du dépôt) : python outils/generer_image_aide.py [fichier_sortie.svg]
-# Sans argument, écrit assets/aide_cbsh_nomenclature.svg. Aucune dépendance.
+"""Génère assets/aide_cbsh_nomenclature.svg : familles de surfaces du CBSh aux couleurs de l'application.
+
+Les fourchettes de coefficients sont lues dans data/nomenclature.json (la figure suit la nomenclature).
+Usage (depuis la racine du dépôt) : python outils/generer_image_aide.py [fichier_sortie.svg]
+Sans argument, écrit assets/aide_cbsh_nomenclature.svg. Aucune dépendance.
+"""
+import json
 import sys
 
-from constantes import BRONZE, CELADON, CHEMIN_AIDE_SVG, FERN, GOLD, JET
+from constantes import BRONZE, CELADON, CHEMIN_AIDE_SVG, CHEMIN_NOMENCLATURE, FERN, GOLD, JET
 
 # ===== Réglages =====
 GRIS = "#5b6569"
@@ -64,34 +68,42 @@ def picto_eau():
             f'<ellipse cx="0" cy="4" rx="52" ry="34" fill="{CELADON}" {TRAIT}/>{vagues}{pierres}')
 
 # ===== Contenu des colonnes =====
+# `typologies` : typologies de la nomenclature dont la colonne donne la fourchette de coefficients
 COLONNES = [
-    dict(titre="Toits", couleur=BRONZE, picto=picto_toit, coef="0", libelles=[],
+    dict(titre="Toits", couleur=BRONZE, picto=picto_toit, typologies=lambda t: t["categorie"] == "bat" and t["strates"] is None, libelles=[],
          liste=[["Toiture classique", "gravier, métal, tuile,", "asphalte…"]]),
-    dict(titre="Toitures végétalisées", couleur=BRONZE, picto=picto_toiture_vegetale, coef="0,1 → 0,7",
+    dict(titre="Toitures végétalisées", couleur=BRONZE, picto=picto_toiture_vegetale,
+         typologies=lambda t: t["categorie"] == "bat" and t["strates"] is not None,
          libelles=["Extensive", "Intensive"],
          liste=[["Extensif −", "moins de 8 cm de substrat"], ["Extensif +", "de 9 à 12 cm de substrat"],
                 ["Semi-intensif", "de 13 à 30 cm de substrat"], ["Intensif −", "de 31 à 60 cm de substrat"],
                 ["Intensif +", "plus de 60 cm de substrat"]], titres_gras=True),
-    dict(titre="Voiries", couleur=GOLD, picto=picto_voirie, coef="0 → 0,3", libelles=["Minéral", "Mixte"],
+    dict(titre="Voiries", couleur=GOLD, picto=picto_voirie, typologies=lambda t: t["categorie"] == "voi", libelles=["Minéral", "Mixte"],
          liste=[["Surfaces minérales", "imperméables"], ["Surfaces minérales semi-", "perméables et perméables"],
                 ["Surfaces mixtes"], ["Surfaces minérales", "imperméables avec arbres"],
                 ["Surfaces minérales semi-", "perméables et perméables", "avec arbres"],
                 ["Surfaces mixtes avec arbres"]]),
-    dict(titre="Espaces verts", couleur=FERN, picto=picto_espace_vert, coef="0,3 → 1", libelles=["Sur dalle", "Naturel"],
+    dict(titre="Espaces verts", couleur=FERN, picto=picto_espace_vert, typologies=lambda t: t["categorie"] == "ev", libelles=["Sur dalle", "Naturel"],
          liste=[["Espaces verts au sol", "sur dalle"], ["Espaces verts", "en pleine terre"],
                 ["Espaces agricoles"], ["Prairie permanente"], ["Espaces naturels"]]),
-    dict(titre="Masse d’eau", couleur=CELADON, picto=picto_eau, coef="0,2 → 1", libelles=["Bassin", "Milieu humide"],
+    dict(titre="Masse d’eau", couleur=CELADON, picto=picto_eau, typologies=lambda t: t["categorie"] == "eau", libelles=["Bassin", "Milieu humide"],
          liste=[["Bassins et réservoirs", "d’eau"], ["Milieux humides étanches"], ["Noues d’infiltration"],
                 ["Fossés"], ["Milieux humides non étanches"]]),
 ]
 
-def colonne(i, c):
+def fourchette(nomenclature, garder):
+    """« 0,1 → 0,7 » : coefficients extrêmes des typologies retenues (une seule valeur si elles sont égales)."""
+    coefs = [t["coef"] for t in nomenclature["typologies"] if garder(t)]
+    texte = lambda x: f"{x:g}".replace(".", ",")
+    return texte(min(coefs)) if min(coefs) == max(coefs) else f"{texte(min(coefs))} → {texte(max(coefs))}"
+
+def colonne(i, c, coef):
     x0 = X_DEPART + i * (LARG_COL + ECART)
     cx = x0 + LARG_COL / 2
     s = [f'<text x="{cx}" y="{Y_ENTETE}" text-anchor="middle" font-size="17" font-weight="700" fill="{JET}">{c["titre"]}</text>',
          f'<rect x="{x0}" y="{Y_TUILE}" width="{LARG_COL}" height="{H_TUILE}" rx="24" fill="{melange(c["couleur"], .28)}"/>',
          f'<g transform="translate({cx},{Y_TUILE + H_TUILE / 2})">{c["picto"]()}</g>',
-         f'<text x="{cx}" y="{Y_COEF}" text-anchor="middle" font-size="34" font-weight="800" fill="{JET}">{c["coef"]}</text>']
+         f'<text x="{cx}" y="{Y_COEF}" text-anchor="middle" font-size="34" font-weight="800" fill="{JET}">{coef}</text>']
     if c["libelles"]:
         for dx, lib in zip((55, 165), c["libelles"]):
             s.append(f'<text x="{x0 + dx}" y="{Y_LIBELLES}" text-anchor="middle" font-size="15" font-style="italic" fill="{GRIS}">{lib}</text>')
@@ -106,9 +118,16 @@ def colonne(i, c):
         y += h + 8
     return "\n".join(s)
 
-svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {LARGEUR} {HAUTEUR}" font-family="{POLICE}" role="img" aria-label="Familles de surfaces du CBSh et fourchettes de coefficients">',
-       f'<text x="{LARGEUR / 2}" y="62" text-anchor="middle" font-size="32" font-weight="800" fill="{JET}">Coefficient de Biotope Surfacique harmonisé (CBSh)</text>']
-svg += [colonne(i, c) for i, c in enumerate(COLONNES)]
-svg.append("</svg>")
-sortie = sys.argv[1] if len(sys.argv) > 1 else CHEMIN_AIDE_SVG
-open(sortie, "w", encoding="utf-8").write("\n".join(svg))
+def main():
+    nomenclature = json.loads(CHEMIN_NOMENCLATURE.read_text(encoding="utf-8"))
+    svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {LARGEUR} {HAUTEUR}" font-family="{POLICE}" role="img" aria-label="Familles de surfaces du CBSh et fourchettes de coefficients">',
+           f'<text x="{LARGEUR / 2}" y="62" text-anchor="middle" font-size="32" font-weight="800" fill="{JET}">Coefficient de Biotope Surfacique harmonisé (CBSh)</text>']
+    svg += [colonne(i, c, fourchette(nomenclature, c["typologies"])) for i, c in enumerate(COLONNES)]
+    svg.append("</svg>")
+    sortie = sys.argv[1] if len(sys.argv) > 1 else CHEMIN_AIDE_SVG
+    with open(sortie, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(svg))
+
+
+if __name__ == "__main__":
+    main()

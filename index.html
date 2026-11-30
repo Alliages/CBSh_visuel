@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>CBSh visuel · Capacité d’accueil biodiversité d’un projet</title>
 <meta name="description" content="Calcul du Coefficient de Biotope Surfacique harmonisé (CBSh) et comparaison de deux scénarios d’un même projet.">
 <meta name="theme-color" content="#efede8">
@@ -15,7 +15,7 @@
 </head>
 <body data-scenario="A">
 <a class="lien-evitement" href="#contenu">Aller au contenu</a>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="p-sedum" viewBox="-10 -13 20 24"><g fill="currentColor"><circle cx="-4" cy="3" r="3.4"/><circle cx="4" cy="3" r="3.4"/><circle cx="0" cy="-3" r="3.4"/></g></symbol>
     <symbol id="p-herbacees" viewBox="-10 -13 20 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M0,8 Q-2,0 -5,-7"/><path d="M0,8 Q0,0 0,-7"/><path d="M0,8 Q2,0 5,-7"/></g></symbol>
@@ -374,14 +374,20 @@
   <p>Le CBSh est un indicateur élaboré au sein du GT 7 – Biodiversité, piloté par le CSTB, dans le cadre du projet <span translate="no">Cap 2030</span>.</p>
   <p>Plus d’informations : <a href="https://www.planbatimentdurable.developpement-durable.gouv.fr/gt-biodiversite-a1638.html" rel="noopener">GT 7 Biodiversité</a></p>
   <p>Conception et développement : Guillaume Meunier</p>
-  <p class="pied-version"><span translate="no">CBSh visuel</span> · version 0.9.5 (version test) · licence GPL-3.0 · <a href="https://github.com/alliages/cbsh_visuel" rel="noopener">code source</a> · les valeurs affichées sont des données d’exemple</p>
+  <p class="pied-version"><span translate="no">CBSh visuel</span> · version 0.9.6 (version test) · licence GPL-3.0 · <a href="https://github.com/alliages/cbsh_visuel" rel="noopener">code source</a> · les valeurs affichées sont des données d’exemple</p>
 </footer>
 
 </div>
 <script src="js/config.js"></script>
+<script src="js/formats.js"></script>
 <script src="js/calcul.js"></script>
 <script src="js/projet_io.js"></script>
 <script src="js/vue_ciel.js"></script>
+<script src="js/etiquettes.js"></script>
+<script src="js/saisie.js"></script>
+<script src="js/etat.js"></script>
+<script src="js/popups.js"></script>
+<script src="js/sauvegarde.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

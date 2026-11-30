@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 await import("../../js/config.js");
+await import("../../js/formats.js");
 await import("../../js/calcul.js");
 await import("../../js/projet_io.js");
 await import("../../js/vue_ciel.js");

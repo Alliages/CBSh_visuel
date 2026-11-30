@@ -58,6 +58,8 @@
       "categorie": "bat",
       "libelle": "Toiture extensive −",
       "condition": "Substrat < 8 cm · sédum",
+      "substrat": "Substrat < 8 cm",
+      "vegetation": "sédum",
       "coef": 0.1,
       "defaut": true,
       "strates": {
@@ -74,6 +76,8 @@
       "categorie": "bat",
       "libelle": "Toiture extensive +",
       "condition": "Substrat 9 à 12 cm · herbacées",
+      "substrat": "Substrat 9 à 12 cm",
+      "vegetation": "herbacées",
       "coef": 0.2,
       "defaut": false,
       "strates": {
@@ -88,6 +92,8 @@
       "categorie": "bat",
       "libelle": "Toiture extensive +",
       "condition": "Substrat 9 à 12 cm · herbacées + arbustes",
+      "substrat": "Substrat 9 à 12 cm",
+      "vegetation": "herbacées + arbustes",
       "coef": 0.3,
       "defaut": false,
       "strates": {
@@ -103,6 +109,8 @@
       "categorie": "bat",
       "libelle": "Toiture semi-intensive",
       "condition": "Substrat 13 à 30 cm · 1 strate",
+      "substrat": "Substrat 13 à 30 cm",
+      "vegetation": "1 strate",
       "coef": 0.3,
       "defaut": false,
       "strates": {
@@ -118,6 +126,8 @@
       "categorie": "bat",
       "libelle": "Toiture semi-intensive",
       "condition": "Substrat 13 à 30 cm · 2 strates",
+      "substrat": "Substrat 13 à 30 cm",
+      "vegetation": "2 strates",
       "coef": 0.4,
       "defaut": false,
       "strates": {
@@ -133,6 +143,8 @@
       "categorie": "bat",
       "libelle": "Toiture intensive −",
       "condition": "Substrat 31 à 60 cm · 1 strate",
+      "substrat": "Substrat 31 à 60 cm",
+      "vegetation": "1 strate",
       "coef": 0.4,
       "defaut": false,
       "strates": {
@@ -149,6 +161,8 @@
       "categorie": "bat",
       "libelle": "Toiture intensive −",
       "condition": "Substrat 31 à 60 cm · 2 strates",
+      "substrat": "Substrat 31 à 60 cm",
+      "vegetation": "2 strates",
       "coef": 0.5,
       "defaut": false,
       "strates": {
@@ -165,6 +179,8 @@
       "categorie": "bat",
       "libelle": "Toiture intensive −",
       "condition": "Substrat 31 à 60 cm · 3 strates",
+      "substrat": "Substrat 31 à 60 cm",
+      "vegetation": "3 strates",
       "coef": 0.6,
       "defaut": false,
       "strates": {
@@ -181,6 +197,8 @@
       "categorie": "bat",
       "libelle": "Toiture intensive +",
       "condition": "Substrat > 60 cm · 1 strate",
+      "substrat": "Substrat > 60 cm",
+      "vegetation": "1 strate",
       "coef": 0.5,
       "defaut": false,
       "strates": {
@@ -197,6 +215,8 @@
       "categorie": "bat",
       "libelle": "Toiture intensive +",
       "condition": "Substrat > 60 cm · 2 strates",
+      "substrat": "Substrat > 60 cm",
+      "vegetation": "2 strates",
       "coef": 0.6,
       "defaut": false,
       "strates": {
@@ -213,6 +233,8 @@
       "categorie": "bat",
       "libelle": "Toiture intensive +",
       "condition": "Substrat > 60 cm · 3 strates",
+      "substrat": "Substrat > 60 cm",
+      "vegetation": "3 strates",
       "coef": 0.7,
       "defaut": false,
       "strates": {
@@ -259,6 +281,7 @@
       "categorie": "voi",
       "libelle": "Minérale imperméable avec arbres",
       "condition": "> 2 arbres / 100 m²",
+      "vegetation": "> 2 arbres / 100 m²",
       "coef": 0.1,
       "defaut": false,
       "strates": {
@@ -275,6 +298,7 @@
       "categorie": "voi",
       "libelle": "Semi-perméable avec arbres",
       "condition": "> 2 arbres / 100 m²",
+      "vegetation": "> 2 arbres / 100 m²",
       "coef": 0.2,
       "defaut": false,
       "strates": {
@@ -289,6 +313,7 @@
       "categorie": "voi",
       "libelle": "Mixte avec arbres",
       "condition": "> 2 arbres / 100 m²",
+      "vegetation": "> 2 arbres / 100 m²",
       "coef": 0.3,
       "defaut": false,
       "strates": {
@@ -303,6 +328,8 @@
       "categorie": "ev",
       "libelle": "Espace vert sur dalle",
       "condition": "Substrat < 30 cm · 1 strate",
+      "substrat": "Substrat < 30 cm",
+      "vegetation": "1 strate",
       "coef": 0.3,
       "defaut": true,
       "strates": {
@@ -320,6 +347,8 @@
       "categorie": "ev",
       "libelle": "Espace vert sur dalle",
       "condition": "Substrat < 30 cm · 2 strates",
+      "substrat": "Substrat < 30 cm",
+      "vegetation": "2 strates",
       "coef": 0.4,
       "defaut": false,
       "strates": {
@@ -335,6 +364,8 @@
       "categorie": "ev",
       "libelle": "Espace vert sur dalle",
       "condition": "Substrat 31 à 80 cm · 1 strate",
+      "substrat": "Substrat 31 à 80 cm",
+      "vegetation": "1 strate",
       "coef": 0.4,
       "defaut": false,
       "strates": {
@@ -351,6 +382,8 @@
       "categorie": "ev",
       "libelle": "Espace vert sur dalle",
       "condition": "Substrat 31 à 80 cm · 2 strates",
+      "substrat": "Substrat 31 à 80 cm",
+      "vegetation": "2 strates",
       "coef": 0.5,
       "defaut": false,
       "strates": {
@@ -367,6 +400,8 @@
       "categorie": "ev",
       "libelle": "Espace vert sur dalle",
       "condition": "Substrat 31 à 80 cm · 3 strates",
+      "substrat": "Substrat 31 à 80 cm",
+      "vegetation": "3 strates",
       "coef": 0.7,
       "defaut": false,
       "strates": {
@@ -383,6 +418,8 @@
       "categorie": "ev",
       "libelle": "Espace vert sur dalle",
       "condition": "Substrat > 81 cm · 1 strate",
+      "substrat": "Substrat > 81 cm",
+      "vegetation": "1 strate",
       "coef": 0.5,
       "defaut": false,
       "strates": {
@@ -399,6 +436,8 @@
       "categorie": "ev",
       "libelle": "Espace vert sur dalle",
       "condition": "Substrat > 81 cm · 2 strates",
+      "substrat": "Substrat > 81 cm",
+      "vegetation": "2 strates",
       "coef": 0.6,
       "defaut": false,
       "strates": {
@@ -415,6 +454,8 @@
       "categorie": "ev",
       "libelle": "Espace vert sur dalle",
       "condition": "Substrat > 81 cm · 3 strates",
+      "substrat": "Substrat > 81 cm",
+      "vegetation": "3 strates",
       "coef": 0.8,
       "defaut": false,
       "strates": {
@@ -431,6 +472,7 @@
       "categorie": "ev",
       "libelle": "Pleine terre",
       "condition": "1 strate",
+      "vegetation": "1 strate",
       "coef": 0.7,
       "defaut": true,
       "strates": {
@@ -449,6 +491,7 @@
       "categorie": "ev",
       "libelle": "Pleine terre",
       "condition": "2 strates",
+      "vegetation": "2 strates",
       "coef": 0.8,
       "defaut": false,
       "strates": {
@@ -465,6 +508,7 @@
       "categorie": "ev",
       "libelle": "Pleine terre",
       "condition": "3 strates",
+      "vegetation": "3 strates",
       "coef": 0.9,
       "defaut": false,
       "strates": {

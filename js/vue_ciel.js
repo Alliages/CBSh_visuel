@@ -1,6 +1,6 @@
 "use strict";
-// CBSh — vue du ciel (0.9.2) : plan de la parcelle à l'échelle de ses dimensions (largeur × profondeur) et des surfaces saisies.
-// 0.9.3 : les dimensions sont déduites de la surface de la parcelle du scénario (dimensionsParcelle), elles ne sont plus saisies seules.
+// CBSh — vue du ciel : plan de la parcelle à l'échelle de ses dimensions (largeur × profondeur, déduites de la surface du scénario
+// par dimensionsParcelle) et des surfaces saisies.
 // Calcul pur de la disposition + génération du SVG sous forme de texte (aucun accès au DOM : testable sous Node, `npm test`).
 //
 // Principe : l'aire de chaque surface est exactement proportionnelle à ses m² (disposition « treemap carré »). L'emplacement des
@@ -11,58 +11,21 @@
 
 (function () {
 // ================= Réglages (voir config.js) =================
-const { LANGUE, CAT_TOITURE, TOLERANCE_SURFACE, VUE_LARGEUR, VUE_MARGES, VUE_HAUTEUR_PLAN_MAX,
+const { CAT_TOITURE, CAT_VOIRIE, TOLERANCE_SURFACE, VUE_LARGEUR, VUE_MARGES, VUE_HAUTEUR_PLAN_MAX,
         ARBRE_M2, ARBRE_VOIRIE_M2, ARBUSTE_M2, ARBRES_MAX, ARBUSTES_MAX, ARBRE_RAYON_M, ARBUSTE_RAYON_M, ARBRE_RAYON_U, ARBUSTE_RAYON_U,
-        ACROTERE_M, ACROTERE_U, ETIQ_VUE_MIN_U, M2_VUE_MIN_U, NOMBRE_OR, PARCELLE_PAS_M } = globalThis.CBShConfig;
-
-const CAT_VOIRIE = "voi";                           // clé de la catégorie « voiries » dans nomenclature.json
-const JET = "#2a3439";                              // trait « ligne claire » (palette du projet)
-const ACROTERE_COULEUR = "#efeae0";
-const HORS_SAISIE_COULEUR = "#f4f4f2";
+        ACROTERE_M, ACROTERE_U, ETIQ_VUE_MIN_U, M2_VUE_MIN_U, NON_SAISIE_MIN_U, EMPRISE_LIBELLE_MIN_U, NOMBRE_OR, PARCELLE_PAS_M,
+        VUE_COULEURS, VUE_STYLES, VUE_STYLES_CATEGORIE, VUE_STYLE_DEFAUT } = globalThis.CBShConfig;
+const { entier: m2, dec1, coefTxt, metres, esc } = globalThis.CBShFormats;
+const JET = VUE_COULEURS.trait;
 
 // ================= Couleurs et motifs par typologie =================
-// Motifs (ids du <defs>) : gravier, sedum, herbe, points, paves, vague. `clair` : texte blanc (fond foncé).
-const STYLES_PAR_ID = {
-  1: { fond: "#7d8288", motif: "gravier", clair: true },                                     // toiture classique : bitume gris
-  2: { fond: "#d4e3b5", motif: "sedum" },                                                    // extensive − : sédum
-  3: { fond: "#c6dca8", motif: "herbe" }, 4: { fond: "#c6dca8", motif: "herbe" },            // extensive +
-  5: { fond: "#b9d6a0", motif: "herbe" }, 6: { fond: "#b9d6a0", motif: "herbe" },            // semi-intensive
-  7: { fond: "#acd092", motif: "herbe" }, 8: { fond: "#acd092", motif: "herbe" }, 9: { fond: "#acd092", motif: "herbe" },       // intensif −
-  10: { fond: "#a0c486", motif: "herbe" }, 11: { fond: "#a0c486", motif: "herbe" }, 12: { fond: "#a0c486", motif: "herbe" },    // intensif +
-  13: { fond: "#27415c", motif: "points", clair: true }, 16: { fond: "#27415c", motif: "points", clair: true },   // voiries bleu foncé
-  14: { fond: "#4d6f93", motif: "points", clair: true }, 17: { fond: "#4d6f93", motif: "points", clair: true },
-  15: { fond: "#35567a", motif: "paves", clair: true }, 18: { fond: "#35567a", motif: "paves", clair: true },
-  30: { fond: "#9aa85f", motif: "herbe" }, 31: { fond: "#9aa85f", motif: "herbe" }, 32: { fond: "#9aa85f", motif: "herbe" },       // agricole
-  33: { fond: "#9aa85f", motif: "herbe" }, 34: { fond: "#9aa85f", motif: "herbe" },
-  35: { fond: "#7fae63", motif: "herbe" }, 36: { fond: "#4a7348", motif: "herbe", clair: true },
-  37: { fond: "#6fb3d9", motif: "vague" }, 38: { fond: "#5aa7c9", motif: "vague" }, 39: { fond: "#5aa7c9", motif: "vague" },
-  40: { fond: "#6fb3d9", motif: "vague" }, 41: { fond: "#6fb3d9", motif: "vague" },
-};
-const STYLES_PAR_CATEGORIE = {                      // repli (typologie ajoutée plus tard)
-  [CAT_TOITURE]: { fond: "#b9d6a0", motif: "herbe" },
-  [CAT_VOIRIE]: { fond: "#35567a", motif: "points", clair: true },
-  ev: { fond: "#588157", motif: "herbe", clair: true },           // espaces verts au sol (pleine terre, sur dalle)
-  eau: { fond: "#6fb3d9", motif: "vague" },
-};
-const STYLE_DEFAUT = { fond: "#d9d9d4", motif: "points" };
-// Pleine terre (27 à 29) : même fond que la catégorie, texte blanc
-Object.assign(STYLES_PAR_ID, { 27: { fond: "#588157", motif: "herbe", clair: true }, 28: { fond: "#588157", motif: "herbe", clair: true }, 29: { fond: "#588157", motif: "herbe", clair: true } });
-const FOND_SUR_DALLE = "#6f9a6d";                   // espaces verts sur dalle (ids 19 à 26), un ton plus clair que la pleine terre
+const STYLES_PAR_ID = new Map(VUE_STYLES.flatMap(([ids, style]) => ids.map((id) => [id, style])));
 
 function styleTypologie(t) {
-  if (STYLES_PAR_ID[t.id]) return STYLES_PAR_ID[t.id];
-  if (t.categorie === "ev" && t.id >= 19 && t.id <= 26) return { fond: FOND_SUR_DALLE, motif: "herbe", clair: true };
-  return STYLES_PAR_CATEGORIE[t.categorie] ?? STYLE_DEFAUT;
+  return STYLES_PAR_ID.get(t.id) ?? VUE_STYLES_CATEGORIE[t.categorie] ?? VUE_STYLE_DEFAUT;
 }
 
 // ================= Formats =================
-const nf0 = new Intl.NumberFormat(LANGUE, { maximumFractionDigits: 0, useGrouping: "always" });
-const nf1 = new Intl.NumberFormat(LANGUE, { maximumFractionDigits: 1, useGrouping: "always" });
-const nbsp = (t) => t.replace(/[  ]/g, " ");
-const m2 = (x) => nbsp(nf0.format(x));
-const metres = (x) => nbsp(x >= 100 ? nf0.format(x) : nf1.format(x));
-const coefTxt = (x) => new Intl.NumberFormat(LANGUE, { minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(x);
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const f1 = (x) => x.toFixed(1);
 const borner = (x, [min, max]) => Math.min(max, Math.max(min, x));
 
@@ -128,7 +91,7 @@ function repartir(k, x, y, w, h, decalage = 0) {
   return points;
 }
 
-// ================= Dimensions de la parcelle (0.9.3) =================
+// ================= Dimensions de la parcelle =================
 /**
  * Dimensions de la parcelle déduites de sa surface (celle du CBSh : forcée, sinon Σ des surfaces) : largeur × profondeur = surface.
  *  - « auto » : rectangle d'or, largeur = √(surface × φ) arrondie à PARCELLE_PAS_M (au moins PARCELLE_PAS_M), profondeur = surface / largeur ;
@@ -184,7 +147,7 @@ function calculerPlan(lignes, typologies, scenario, parcelle) {
   const blocs = [{ id: "voirie", a: aireDe(voiries), items: voiries }, { id: "vert", a: aireDe(verts), items: verts }];
   if (horsSaisie > TOLERANCE_SURFACE) blocs.push({ id: "hors", a: horsSaisie, items: [] });
   const rects = [];
-  disposer(blocs.map((b) => ({ ...b, n: blocs.indexOf(b) })), empriseLargeur, 0, L - empriseLargeur, P, rects);
+  disposer(blocs.map((b, i) => ({ ...b, n: i })), empriseLargeur, 0, L - empriseLargeur, P, rects);
   const groupes = [];
   let nonSaisie = null;
   for (const { item: bloc, x, y, w, h } of rects) {
@@ -219,14 +182,14 @@ function cote(x1, y1, x2, y2, texte, verticale = false) {
 function arbre(x, y, r) {
   return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(r * 0.95)}" ry="${f1(r * 0.32)}" fill="${JET}" opacity=".25"/>`
     + `<line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(x)}" y2="${f1(y - r * 1.3)}" stroke="${JET}" stroke-width="2.2"/>`
-    + `<circle cx="${f1(x)}" cy="${f1(y - r * 2.1)}" r="${f1(r)}" fill="#b9d6a8" stroke="${JET}" stroke-width="1.5"/>`
+    + `<circle cx="${f1(x)}" cy="${f1(y - r * 2.1)}" r="${f1(r)}" fill="${VUE_COULEURS.arbre}" stroke="${JET}" stroke-width="1.5"/>`
     + `<path d="M${f1(x - r * 0.5)} ${f1(y - r * 2.3)} q${f1(r * 0.5)} ${f1(-r * 0.5)} ${f1(r)} 0" fill="none" stroke="${JET}" stroke-width="1" opacity=".6"/>`;
 }
 
 /** Massif d'arbustes en élévation : trois boules et une ombre. */
 function arbuste(x, y, r) {
   return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(r * 1.5)}" ry="${f1(r * 0.5)}" fill="${JET}" opacity=".25"/>`
-    + `<g fill="#8fb07a" stroke="${JET}" stroke-width="1.2"><circle cx="${f1(x - r * 0.9)}" cy="${f1(y - r)}" r="${f1(r)}"/><circle cx="${f1(x + r * 0.9)}" cy="${f1(y - r)}" r="${f1(r)}"/>`
+    + `<g fill="${VUE_COULEURS.arbuste}" stroke="${JET}" stroke-width="1.2"><circle cx="${f1(x - r * 0.9)}" cy="${f1(y - r)}" r="${f1(r)}"/><circle cx="${f1(x + r * 0.9)}" cy="${f1(y - r)}" r="${f1(r)}"/>`
     + `<circle cx="${f1(x)}" cy="${f1(y - r * 1.7)}" r="${f1(r * 1.1)}"/></g>`;
 }
 
@@ -255,7 +218,7 @@ function construireVue(lignes, typologies, scenario, parcelle) {
     const x = X(c.x), y = Y(c.y), w = c.w * s, h = c.h * s;
     const cadre = `x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}"`;
     const eco = item.surface * item.t.coef;
-    const libelle = `Ligne ${item.n} · ${item.t.libelle} (${item.t.condition}) : ${m2(item.surface)} m² × coef. ${coefTxt(item.t.coef)} = ${nbsp(nf1.format(eco))} m² éco`;
+    const libelle = `Ligne ${item.n} · ${item.t.libelle} (${item.t.condition}) : ${m2(item.surface)} m² × coef. ${coefTxt(item.t.coef)} = ${dec1(eco)} m² éco`;
     svg += `<g class="vc-cellule" data-ligne="${item.n}" tabindex="0" role="button" aria-label="${esc(libelle)}"><title>${esc(libelle)}</title>`
       + `<rect ${cadre} fill="${st.fond}"/><rect ${cadre} fill="url(#vc-${st.motif})"/><rect class="vc-cadre" ${cadre} fill="none" stroke="${JET}" stroke-width="1.2"/></g>`;
     const veg = compterVegetation(item);
@@ -279,8 +242,8 @@ function construireVue(lignes, typologies, scenario, parcelle) {
     const z = plan.nonSaisie;
     const cadre = `x="${f1(X(z.x))}" y="${f1(Y(z.y))}" width="${f1(z.w * s)}" height="${f1(z.h * s)}"`;
     svg += `<g class="vc-hors"><title>Surface non saisie : ${m2(z.surface)} m² (compte pour 0 dans le CBSh)</title>`
-      + `<rect ${cadre} fill="${HORS_SAISIE_COULEUR}"/><rect ${cadre} fill="url(#vc-hors)"/><rect ${cadre} fill="none" stroke="${JET}" stroke-width="1.2" stroke-dasharray="5 4"/></g>`;
-    if (z.w * s >= 70 && z.h * s >= 22) {
+      + `<rect ${cadre} fill="${VUE_COULEURS.horsSaisie}"/><rect ${cadre} fill="url(#vc-hors)"/><rect ${cadre} fill="none" stroke="${JET}" stroke-width="1.2" stroke-dasharray="5 4"/></g>`;
+    if (z.w * s >= NON_SAISIE_MIN_U[0] && z.h * s >= NON_SAISIE_MIN_U[1]) {
       svg += `<text x="${f1(X(z.x + z.w / 2))}" y="${f1(Y(z.y + z.h / 2) + 4)}" text-anchor="middle" font-size="12" fill="${JET}" class="vc-halo" pointer-events="none">non saisie · ${m2(z.surface)} m²</text>`;
     }
   }
@@ -290,7 +253,7 @@ function construireVue(lignes, typologies, scenario, parcelle) {
   }
   if (plan.empriseLargeur > 0) {
     const ex = X(0), ey = Y(0), ew = plan.empriseLargeur * s, eh = P * s, a = Math.min(acrotere, ew / 3, eh / 3);
-    svg += `<path fill-rule="evenodd" fill="${ACROTERE_COULEUR}" stroke="${JET}" stroke-width="1.5" stroke-linejoin="round" pointer-events="none"`
+    svg += `<path fill-rule="evenodd" fill="${VUE_COULEURS.acrotere}" stroke="${JET}" stroke-width="1.5" stroke-linejoin="round" pointer-events="none"`
       + ` d="M${f1(ex)} ${f1(ey)}H${f1(ex + ew)}V${f1(ey + eh)}H${f1(ex)}Z M${f1(ex + a)} ${f1(ey + a)}V${f1(ey + eh - a)}H${f1(ex + ew - a)}V${f1(ey + a)}Z"><title>Acrotère</title></path>`;
   }
   svg += `<rect x="${f1(X0)}" y="${f1(Y0)}" width="${f1(L * s)}" height="${f1(P * s)}" fill="none" stroke="${JET}" stroke-width="2" pointer-events="none"/>`;
@@ -306,7 +269,7 @@ function construireVue(lignes, typologies, scenario, parcelle) {
   if (plan.empriseLargeur > 0 && plan.empriseLargeur < L - 1e-9) {
     const xe = X(plan.empriseLargeur);
     svg += `<g stroke="${JET}" stroke-width=".7" opacity=".6"><line x1="${f1(xe)}" y1="${f1(bas + 4)}" x2="${f1(xe)}" y2="${f1(bas + 26)}"/><line x1="${f1(X0)}" y1="${f1(bas + 4)}" x2="${f1(X0)}" y2="${f1(bas + 26)}"/><line x1="${f1(droite)}" y1="${f1(bas + 4)}" x2="${f1(droite)}" y2="${f1(bas + 26)}"/></g>`;
-    const libelleEmprise = (xe - X0) >= 120 ? `emprise ${metres(plan.empriseLargeur)} m` : `${metres(plan.empriseLargeur)} m`;   // libellé court si le segment est étroit
+    const libelleEmprise = (xe - X0) >= EMPRISE_LIBELLE_MIN_U ? `emprise ${metres(plan.empriseLargeur)} m` : `${metres(plan.empriseLargeur)} m`;   // libellé court si le segment est étroit
     svg += cote(X0, bas + 20, xe, bas + 20, libelleEmprise);
     svg += cote(xe, bas + 20, droite, bas + 20, `${metres(L - plan.empriseLargeur)} m`);
   }

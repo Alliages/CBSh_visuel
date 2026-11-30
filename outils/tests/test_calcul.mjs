@@ -441,11 +441,11 @@ test("config : réglages cohérents (scénarios, plan, textes) et lus par les sc
   assert.match(c.TEXTES.importRefuse("x"), /x/);
 });
 
-test("lisibilité : aucun réglage dupliqué hors config.js (scénarios, bornes, clé de stockage)", () => {
-  for (const f of ["app.js", "calcul.js", "projet_io.js"]) {
+test("lisibilité : aucun réglage dupliqué hors config.js (scénarios, bornes, clé de stockage, catégories)", () => {
+  for (const f of ["app.js", "etat.js", "popups.js", "sauvegarde.js", "calcul.js", "projet_io.js", "vue_ciel.js", "etiquettes.js", "saisie.js", "formats.js"]) {
     const src = readFileSync(new URL(`../../js/${f}`, import.meta.url), "utf-8");
     assert.doesNotMatch(src, /^const (NOM_SCENARIO_MAX|CLES_SCENARIOS|CLE_STOCKAGE|TOLERANCE_SURFACE|SURFACE_MAX|LIGNES_MAX) =/m, f);
-    assert.doesNotMatch(src, /"bat"/, `${f} : utiliser CAT_TOITURE`);
+    assert.doesNotMatch(src, /"(bat|voi|ev|eau)"/, `${f} : utiliser CAT_TOITURE, CAT_VOIRIE, CAT_EV, CAT_EAU`);
   }
 });
 

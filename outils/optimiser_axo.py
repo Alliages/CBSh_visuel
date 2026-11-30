@@ -1,4 +1,4 @@
-"""Allège assets/axo.svg sans changer le rendu (0.9.5).
+"""Allège une illustration SVG (par défaut assets/axo.svg) sans changer le rendu.
 
 - Les éléments simples consécutifs (circle, ellipse, line, polygon, path, rect) qui portent exactement
   le même style sont regroupés dans un <g> qui porte ce style une seule fois. Seuls des frères qui se
@@ -8,13 +8,15 @@
   deux formes se chevauchent.
 - Les nombres « 659.0 » deviennent « 659 » ; espaces et lignes vides retirés.
 
-Idempotent. Usage : python outils/optimiser_axo.py [chemin.svg]
+Idempotent. Usage : python outils/optimiser_axo.py [chemin.svg]   (aussi pour assets/coupe_tranche.svg)
 """
 import re
 import sys
 from pathlib import Path
 
-CHEMIN = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "assets" / "axo.svg"
+from constantes import CHEMIN_AXO
+
+CHEMIN = Path(sys.argv[1]) if len(sys.argv) > 1 else CHEMIN_AXO
 STYLE = ("fill", "stroke", "stroke-width", "fill-opacity", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-dasharray")
 ELEMENT = re.compile(r"<(circle|ellipse|line|polygon|path|rect)((?:\s+[\w:-]+=\"[^\"]*\")*)\s*/>")
 ATTRIBUT = re.compile(r"([\w:-]+)=\"([^\"]*)\"")

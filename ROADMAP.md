@@ -9,10 +9,10 @@ Décisions de conception et spécification détaillée : voir `claude/PASSATION_
 - [x] Représentation symbolique : une zone = une grande catégorie (la noue = toute la catégorie « eau »)
 - [x] Logo « Pousse » et favicons
 
-## Synthèse (état à la 0.9.5, version test)
-**Fonctionne** : calcul CBSh de deux scénarios (A, B) avec comparaison, vérifié sur un cas de référence ; Accueil (axonométrie cliquable, légendes à gauche et à droite, zones à 0 m² grisées, cartes de bascule ; vue du ciel à l'échelle, dimensions déduites de la surface du scénario affiché) ; saisie par popups de zone et par tableau (ajout, suppression des lignes vides) ; noms de scénarios modifiables ; onglet Aide intégré ; sauvegarde automatique dans le navigateur ; export / import JSON ; export CSV pour Excel. Réglages regroupés dans `js/config.js`. 64 tests Node (calcul, cas de référence, données, validation, CSV, configuration, vue du ciel, page). Audits d'interface (impeccable, Web Interface Guidelines) traités en 0.9.4 et 0.9.5 ; axo allégé (679 Ko).
+## Synthèse (état à la 0.9.6, version test)
+**Fonctionne** : calcul CBSh de deux scénarios (A, B) avec comparaison, vérifié sur un cas de référence ; Accueil (axonométrie cliquable, légendes à gauche et à droite, zones à 0 m² grisées, cartes de bascule ; vue du ciel à l'échelle, dimensions déduites de la surface du scénario affiché) ; saisie par popups de zone et par tableau (ajout, suppression des lignes vides) ; noms de scénarios modifiables ; onglet Aide intégré ; sauvegarde automatique dans le navigateur ; export / import JSON ; export CSV pour Excel. Réglages regroupés dans `js/config.js`. Logique dans des modules purs (formats, calcul, import / export, vue du ciel, étiquettes, saisie) ; interface en quatre scripts. 77 tests Node (calcul, cas de référence, données, validation, CSV, configuration, vue du ciel, étiquettes, saisie, page, sécurité, palette). Audits d'interface (impeccable, Web Interface Guidelines) traités en 0.9.4 et 0.9.5, audit du code en 0.9.6 ; axo et coupe allégés (679 et 248 Ko) ; politique de sécurité sans `'unsafe-inline'`.
 **Pour la 1.0** (première version annoncée et diffusée) : retours des testeurs de la 0.9.0 ; mise en page mobile (< 900 px) ; source du texte « végétalisation et photovoltaïque ».
-**Prochaine version technique (0.9.6)** : découper `app.js` (formats, étiquettes, popups, sauvegarde/import) et tester la logique pure extraite.
+**Prochaine version technique** : à définir (pistes : tests de bout en bout dans le navigateur, mise en page mobile).
 **Après** : confort de saisie (confirmations, « Appliquer aussi à A », « Créer B à partir de A »), modes d'affichage de l'axo, 4 états du protocole GT 7.
 
 ## Développement (GitHub Pages statique HTML/CSS/JS)
@@ -37,7 +37,7 @@ Décisions de conception et spécification détaillée : voir `claude/PASSATION_
 - [x] 0.9.3 correction : dimensions de la parcelle déduites de la surface du scénario affiché (rectangle d'or, largeur ou profondeur figée par un cadenas)
 - [x] 0.9.4 corrections des audits d'interface (Web Interface Guidelines P1 à P3) : contraste et taille minimale des textes, plus de débordement à 390 px, lien d'évitement, sommaire de l'aide en liens, avertissement avant de perdre une saisie ou de remplacer un projet, messages d'erreur reliés aux champs, vue et scénario dans l'adresse
 - [x] 0.9.5 corrections de l'audit impeccable : étiquettes à 0 m² et lettres inactives sans texte estompé, fondu et mention de défilement du tableau sur écran étroit, axo allégé de 28 % sans changement de rendu, textes ≥ 11 px, cible de renommage de 24 px, interlignages
-- [ ] 0.9.6 découpage de `app.js` en scripts (formats, étiquettes, popups, sauvegarde) et tests de la logique pure
+- [x] 0.9.6 audit du code : découpage de `app.js` (modules purs `formats`, `etiquettes`, `saisie` ; interface `etat`, `popups`, `sauvegarde`, `app`), rangement des étiquettes mémorisé et borné, politique de sécurité sans `'unsafe-inline'`, champs `substrat` / `vegetation` dans la nomenclature, styles de la vue du ciel dans `config.js`, coupe allégée, espace insécable corrigé
 
 ## Idées / évolutions
 - [ ] Vue du ciel : tranches de sol / coupes sur les bords du plan ; modes Catégorie, Strates et Coef. (boutons encore inactifs) ; popup de la zone choisie directement depuis le plan
@@ -67,9 +67,9 @@ Décisions de conception et spécification détaillée : voir `claude/PASSATION_
 - [ ] Mise en page mobile (< 900 px) : seul un empilement de secours existe en 0.8.0
 - [x] Règle d'arrondi commune des m² éco (« +275 » à l'Accueil, « +274,7 » dans le tableau)
 - [ ] Textes des illustrations SVG (chargées en `<img>`) : police Inter non appliquée, repli sur la police système
-- [ ] Alléger l'axo (963 Ko, 108 Ko compressés) : réduire les décimales et les éléments de texture ; idem `coupe_tranche.svg` (363 Ko)
-- [ ] Tests de `app.js` : extraire la logique pure (disposition des étiquettes, formats, choix de typologie des toitures) pour la tester sous Node
-- [ ] Rangement des étiquettes mémorisé (il ne dépend pas des surfaces) : ne mettre à jour que les textes à chaque frappe
+- [x] Alléger l'axo et la coupe (`outils/optimiser_axo.py`) : 942 → 679 Ko (0.9.5), 363 → 248 Ko (0.9.6). Piste suivante : réduire les décimales et les éléments de texture
+- [x] Tests de la logique de l'interface : disposition des étiquettes, formats, choix de typologie des toitures extraits et testés sous Node (0.9.6)
+- [x] Rangement des étiquettes mémorisé (il ne dépend pas des surfaces) et borné à 20 étiquettes par colonne (0.9.6)
 
 ## Données
 - [x] Coefficients par défaut : le repérage vient de l'astérisque de la grille (l'agricole « 0,6* » n'est pas souligné) — confirmé (8 novembre 2026)

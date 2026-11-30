@@ -24,11 +24,18 @@ function strateValide(typologie, strates) {
   return new Set(strates).size === strates.length && strates.every((s) => regle.parmi.includes(s));
 }
 
+/** Zones de saisie de zones.json, filtrées une fois par jeu de données (zoneDeLigne est appelée pour chaque ligne à chaque frappe). */
+const cacheSaisies = new WeakMap();
+function zonesDeSaisie(zonesDonnees) {
+  if (!cacheSaisies.has(zonesDonnees)) cacheSaisies.set(zonesDonnees, zonesDonnees.zones.filter((z) => z.type === "saisie"));
+  return cacheSaisies.get(zonesDonnees);
+}
+
 /** Zone de saisie d'une ligne : celle mémorisée sur la ligne (`ligne.zone`, ligne créée) en priorité, sinon celle qui la liste
  *  dans zones.json ; undefined si aucune. La priorité à `ligne.zone` évite qu'une ligne créée, qui reprend le numéro d'une ligne
  *  supprimée, soit rattachée à l'ancienne zone de ce numéro. */
 function zoneDeLigne(ligne, zonesDonnees) {
-  const saisies = zonesDonnees.zones.filter((z) => z.type === "saisie");
+  const saisies = zonesDeSaisie(zonesDonnees);
   return saisies.find((z) => z.id === ligne.zone) ?? saisies.find((z) => z.lignes.includes(ligne.n));
 }
 
@@ -101,7 +108,7 @@ function verifierDonnees(nomenclature, projet, zonesDonnees = null) {
   }
   const typologies = indexerTypologies(nomenclature);
   const { parcelle, scenarios, lignes } = projet;
-  // Parcelle (0.9.3) : seules la dimension figée et sa valeur sont enregistrées ; la surface vient des scénarios (forcée, sinon Σ)
+  // Parcelle : seules la dimension figée et sa valeur sont enregistrées ; la surface vient des scénarios (forcée, sinon Σ)
   const blocage = parcelle.blocage ?? "auto";
   if (!BLOCAGES_PARCELLE.includes(blocage)) erreurs.push(`Parcelle : dimension figée inconnue (${blocage})`);
   else if (blocage !== "auto" && !(parcelle[blocage] > 0 && parcelle[blocage] <= DIMENSION_MAX)) erreurs.push(`Parcelle : ${blocage} figée invalide (${parcelle[blocage]})`);
@@ -132,7 +139,7 @@ function verifierDonnees(nomenclature, projet, zonesDonnees = null) {
         dejaVues.set(n, z.id);
       }
     }
-    // Toute ligne appartient à une zone (listée dans zones.json, ou mémorisée sur la ligne si elle a été créée) : 0.8.13
+    // Toute ligne appartient à une zone (listée dans zones.json, ou mémorisée sur la ligne si elle a été créée)
     const idsSaisie = new Set(zonesDonnees.zones.filter((z) => z.type === "saisie").map((z) => z.id));
     for (const l of lignes) {
       if (!dejaVues.has(l.n) && !idsSaisie.has(l.zone)) erreurs.push(`Ligne ${l.n} : aucune zone de l’illustration`);

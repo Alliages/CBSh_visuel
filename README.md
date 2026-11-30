@@ -2,7 +2,7 @@
 
 <img src="assets/logo/logo.svg" alt="Logo" width="120">
 
-[![Version](https://img.shields.io/badge/version-0.9.5%20(test)-af1d29.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.6%20(test)-af1d29.svg)](CHANGELOG.md)
 [![Licence](https://img.shields.io/github/license/Alliages/CBSh_visuel.svg)](LICENSE)
 [![Dépendances](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](index.html)
 [![Tout en local](https://img.shields.io/badge/traitement-100%25%20local-brightgreen.svg)](#partie-1--pour-les-utilisateurs)
@@ -12,7 +12,7 @@
 
 **Calcul et comparaison du CBSh (coefficient de biotope surfacique harmonisé) pour deux scénarios d'un même projet.**
 
-**Version 0.9.5 : version test.** Les valeurs affichées au démarrage sont des données d'exemple. Retours bienvenus avant la première version annoncée (1.0).
+**Version 0.9.6 : version test.** Les valeurs affichées au démarrage sont des données d'exemple. Retours bienvenus avant la première version annoncée (1.0).
 
 [Utiliser l'outil](https://alliages.github.io/CBSh_visuel/) · [Partie 1 — Utilisateurs](#partie-1--pour-les-utilisateurs) · [Partie 2 — Développeurs](#partie-2--pour-les-développeurs) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
@@ -133,7 +133,7 @@ Selon la catégorie, la fenêtre propose l'épaisseur de substrat (toitures), le
 
 - **Site statique** HTML / CSS / JavaScript, **aucune dépendance** d'exécution, aucune étape de build : publié tel quel sur GitHub Pages depuis `main`, sans GitHub Action.
 - Scripts classiques (pas de modules ES) : le site s'ouvre aussi depuis un fichier, mais les données sont chargées par `fetch` ; il faut donc le **servir** en local.
-- Le calcul (`calcul.js`) et la validation / export (`projet_io.js`) sont **purs** (sans accès au DOM) et testés avec Node.
+- Toute la logique est dans des modules **purs** (sans accès au DOM), testés avec Node : formats, calcul, validation et export, vue du ciel, disposition des étiquettes, règles de saisie. Les scripts d'interface ne font que le rendu et les événements.
 - Python ne sert qu'à l'**outillage hors site** : conversion de la nomenclature, génération des zones cliquables et de la figure d'aide.
 
 ## Lancer en local
@@ -152,7 +152,7 @@ puis ouvrir http://localhost:8000/ .
 npm test
 ```
 
-Node ≥ 20, aucune dépendance : nomenclature, calcul (cas de référence calculé à la main), validation d'import, CSV, cohérence des données et de la configuration (`outils/tests/test_calcul.mjs`), vue du ciel (`outils/tests/test_vue_ciel.mjs`).
+Node ≥ 20, aucune dépendance : nomenclature, calcul (cas de référence calculé à la main), validation d'import, CSV, cohérence des données et de la configuration (`outils/tests/test_calcul.mjs`), vue du ciel (`outils/tests/test_vue_ciel.mjs`), formats, étiquettes, règles de saisie et garde-fous de structure : ordre des scripts, politique de sécurité, concordance de la palette (`outils/tests/test_modules.mjs`).
 
 ## Organigramme : fichiers et flux de données
 
@@ -182,11 +182,21 @@ flowchart TD
     subgraph SITE["Site (navigateur)"]
         HTML["index.html<br/>3 onglets · CSP"]
         CSS["css/style.css<br/>palette et dimensions en variables"]
-        CONF["js/config.js<br/>CBShConfig (réglages, textes)"]
-        CALC["js/calcul.js<br/>CBShCalcul (calcul pur)"]
-        IO["js/projet_io.js<br/>CBShProjet (sauvegarde, import, CSV)"]
-        VC["js/vue_ciel.js<br/>CBShVueCiel (vue du ciel)"]
-        APP["js/app.js<br/>interface"]
+        subgraph PURS["Modules purs (testés sous Node)"]
+            CONF["js/config.js<br/>CBShConfig (réglages, styles, textes)"]
+            FMT["js/formats.js<br/>CBShFormats (nombres, échappement)"]
+            CALC["js/calcul.js<br/>CBShCalcul (calcul)"]
+            IO["js/projet_io.js<br/>CBShProjet (sauvegarde, import, CSV)"]
+            VC["js/vue_ciel.js<br/>CBShVueCiel (vue du ciel)"]
+            ETQ["js/etiquettes.js<br/>CBShEtiquettes (disposition)"]
+            SAI["js/saisie.js<br/>CBShSaisie (toitures, nombres)"]
+        end
+        subgraph UI["Interface (DOM)"]
+            ETAT["js/etat.js<br/>état, accès, menus"]
+            POP["js/popups.js<br/>zones, calques, popups"]
+            SAUV["js/sauvegarde.js<br/>menu Projet, import, export"]
+            APP["js/app.js<br/>rendu, saisie, démarrage"]
+        end
     end
 
     TESTS["outils/tests/*.mjs<br/>(npm test)"]
@@ -201,18 +211,12 @@ flowchart TD
     PYAIDE --> AIDESVG
 
     HTML --> CSS
-    HTML -->|1| CONF
-    HTML -->|2| CALC
-    HTML -->|3| IO
-    HTML -->|4| APP
-    CONF --> CALC
-    CONF --> IO
-    CONF --> APP
-    CALC --> IO
-    CALC --> APP
-    IO --> APP
-    VC --> APP
-    CONF --> VC
+    HTML -->|1| PURS
+    HTML -->|2| UI
+    PURS --> ETAT
+    ETAT --> POP
+    ETAT --> SAUV
+    ETAT --> APP
 
     NOM -->|fetch| APP
     ZON -->|fetch| APP
@@ -222,16 +226,15 @@ flowchart TD
     AIDESVG --> HTML
     LOGO --> HTML
 
-    APP <--> LS
-    APP <--> FICH
+    SAUV <--> LS
+    SAUV <--> FICH
 
-    CALC --> TESTS
-    IO --> TESTS
+    PURS --> TESTS
     NOM --> TESTS
     PROJ --> TESTS
 ```
 
-Ordre de chargement des scripts dans `index.html` : `config.js` → `calcul.js` → `projet_io.js` → `vue_ciel.js` → `app.js`. Chacun expose un objet global (`CBShConfig`, `CBShCalcul`, `CBShProjet`, `CBShVueCiel`) lu par les suivants.
+Ordre de chargement des scripts dans `index.html` : modules purs `config.js` → `formats.js` → `calcul.js` → `projet_io.js` → `vue_ciel.js` → `etiquettes.js` → `saisie.js`, puis interface `etat.js` → `popups.js` → `sauvegarde.js` → `app.js`. Chaque module pur expose un objet global (`CBShConfig`, `CBShFormats`, `CBShCalcul`, `CBShProjet`, `CBShVueCiel`, `CBShEtiquettes`, `CBShSaisie`). Les scripts d'interface sont des scripts classiques : leurs déclarations de premier niveau sont communes à la page, donc les réglages et les fonctions des modules sont déstructurés une seule fois, dans `etat.js` (un test vérifie qu'aucun nom n'est déclaré deux fois).
 
 ## Arborescence détaillée
 
@@ -246,17 +249,22 @@ cbsh_visuel/
 │   └── style.css                    mise en page ; palette et dimensions en variables de :root, en tête
 │
 ├── js/
-│   ├── config.js                    réglages et textes modifiables, sans logique : à lire en premier
+│   ├── config.js                    réglages, styles de la vue du ciel et textes modifiables, sans logique : à lire en premier
+│   ├── formats.js                   pur et testé : nombres en français, signe, échappement HTML
 │   ├── calcul.js                    calcul CBSh pur et testé : indexerTypologies, strateValide, zoneDeLigne,
 │   │                                calculerScenario, ecartScenarios, verifierDonnees
 │   ├── projet_io.js                 pur et testé : enveloppe de sauvegarde, validation d'un projet importé,
 │   │                                génération du CSV, noms de fichiers
 │   ├── vue_ciel.js                  pur et testé : plan à l'échelle de la parcelle (treemap, cotes, SVG)
-│   └── app.js                       interface : onglets, rendu, saisie, bascule A/B, étiquettes, zones cliquables,
-│                                    grisage, popups, menu Projet, aide
+│   ├── etiquettes.js                pur et testé : disposition des étiquettes du plan (colonnes, rangement des traits)
+│   ├── saisie.js                    pur et testé : classes de toiture, strates, lecture des nombres saisis
+│   ├── etat.js                      interface : état partagé, accès aux données, menus déroulants
+│   ├── popups.js                    interface : zones cliquables, calques de l'axo, popups de saisie
+│   ├── sauvegarde.js                interface : sauvegarde locale, menu Projet, import / export
+│   └── app.js                       interface : onglets, aide, rendu, tableau, vue du ciel, bascule A/B, démarrage
 │
 ├── data/
-│   ├── nomenclature.json            nomenclature de septembre 2024 : catégories, strates, typologies, coefficients
+│   ├── nomenclature.json            nomenclature de septembre 2024 : catégories, strates, typologies (substrat, végétation), coefficients
 │   │                                (généré depuis l'Excel)
 │   ├── projet_exemple.json          parcelle, scénarios A et B, lignes d'exemple (format aussi utilisé par l'export / import)
 │   └── zones.json                   zones cliquables de l'axonométrie (généré) : type, catégorie, lignes, ancre
@@ -273,9 +281,9 @@ cbsh_visuel/
 │   ├── nomenclature_xlsx_vers_json.py   grille Excel → data/nomenclature.json
 │   ├── generer_zones.py             contours en mètres → data/zones.json
 │   ├── generer_image_aide.py        → assets/aide_cbsh_nomenclature.svg
-│   ├── optimiser_axo.py             allège assets/axo.svg sans changer le rendu (styles regroupés)
+│   ├── optimiser_axo.py             allège axo.svg ou coupe_tranche.svg sans changer le rendu (styles regroupés)
 │   ├── requirements.txt             openpyxl (conversion Excel seulement)
-│   └── tests/                       test_calcul.mjs, test_vue_ciel.mjs : tests Node (npm test)
+│   └── tests/                       test_calcul.mjs, test_vue_ciel.mjs, test_modules.mjs : tests Node (npm test)
 │
 └── docs/                            captures d'écran du README
 ```
@@ -289,11 +297,11 @@ cbsh_visuel/
 5. **Grisage** : un calque grisé recouvre l'axonométrie, une copie en couleur est découpée sur la zone sélectionnée (`clip-path`). Le calque n'est refait que lorsque la liste des zones à 0 m² change.
 6. **Sauvegarde** : `localStorage`, différée de 400 ms après la dernière modification et écrite à la fermeture de la page. Une sauvegarde illisible est ignorée (message), sans bloquer l'outil.
 7. **Import / export** : `validerProjet` refuse tout fichier incohérent (typologies inconnues, strates incompatibles, surfaces négatives ou démesurées, numéros dupliqués, ligne sans zone…) sans rien écraser. L'export CSV est prévu pour Excel en français (« ; », virgule décimale, UTF-8 avec BOM, CRLF) et neutralise les textes commençant par `= + - @`.
-8. **Sécurité** : politique de sécurité de contenu (`<meta http-equiv="Content-Security-Policy">`) limitant scripts, polices, images et requêtes au site lui-même ; liens externes en `rel="noopener noreferrer"`.
+8. **Sécurité** : politique de sécurité de contenu (`<meta http-equiv="Content-Security-Policy">`) limitant scripts, styles, polices, images et requêtes au site lui-même, sans `'unsafe-inline'` : le HTML généré ne porte aucun attribut `style`, les variables CSS sont posées par `style.setProperty` (attributs `data-css-<nom>`, voir `poserVariablesCss`) ; textes échappés (`esc`) ; liens externes en `rel="noopener noreferrer"`.
 
 ## Réglages
 
-Les valeurs que l'on peut vouloir modifier (chemins des données, seuils, dimensions du plan de l'Accueil, longueurs maximales, délais, messages d'état) sont dans `js/config.js`. La palette et les dimensions de la mise en page sont dans les variables de `:root` de `css/style.css` (palette : Fern `#588157`, Celadon `#9bceb1`, Jet Black `#2a3439`, Metallic Gold `#e6be60`, Light Bronze `#d8a48f`). Côté Python : `outils/constantes.py`.
+Les valeurs que l'on peut vouloir modifier (chemins des données, clés des catégories, seuils, dimensions du plan de l'Accueil, couleurs et motifs de la vue du ciel, longueurs maximales, délais, messages d'état) sont dans `js/config.js`. La palette et les dimensions de la mise en page sont dans les variables de `:root` de `css/style.css` (palette : Fern `#588157`, Celadon `#9bceb1`, Jet Black `#2a3439`, Metallic Gold `#e6be60`, Light Bronze `#d8a48f`). Côté Python : `outils/constantes.py`. La palette existe donc en trois endroits (CSS, `config.js`, `constantes.py`) : un test vérifie qu'ils concordent.
 
 ## Régénérer les données et figures
 
@@ -305,8 +313,11 @@ python outils/nomenclature_xlsx_vers_json.py chemin\vers\20240902_Nomenclature_C
 # Zones cliquables de l'axonométrie (aucune dépendance)
 python outils/generer_zones.py
 
-# Figure de l'aide (aucune dépendance)
+# Figure de l'aide, fourchettes de coefficients lues dans data/nomenclature.json (aucune dépendance)
 python outils/generer_image_aide.py
+
+# Alléger une illustration SVG sans changer le rendu (idempotent ; axo.svg par défaut)
+python outils/optimiser_axo.py assets/coupe_tranche.svg
 ```
 
 ## Conventions du projet
