@@ -2,7 +2,7 @@
 
 <img src="assets/logo/logo.svg" alt="Logo" width="120">
 
-[![Version](https://img.shields.io/badge/version-0.9.1%20(test)-af1d29.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.2%20(test)-af1d29.svg)](CHANGELOG.md)
 [![Licence](https://img.shields.io/github/license/Alliages/CBSh_visuel.svg)](LICENSE)
 [![Dépendances](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](index.html)
 [![Tout en local](https://img.shields.io/badge/traitement-100%25%20local-brightgreen.svg)](#partie-1--pour-les-utilisateurs)
@@ -12,7 +12,7 @@
 
 **Calcul et comparaison du CBSh (coefficient de biotope surfacique harmonisé) pour deux scénarios d'un même projet.**
 
-**Version 0.9.1 : version test.** Les valeurs affichées au démarrage sont des données d'exemple. Retours bienvenus avant la première version annoncée (1.0).
+**Version 0.9.2 : version test.** Les valeurs affichées au démarrage sont des données d'exemple. Retours bienvenus avant la première version annoncée (1.0).
 
 [Utiliser l'outil](https://alliages.github.io/CBSh_visuel/) · [Partie 1 — Utilisateurs](#partie-1--pour-les-utilisateurs) · [Partie 2 — Développeurs](#partie-2--pour-les-développeurs) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
@@ -152,7 +152,7 @@ puis ouvrir http://localhost:8000/ .
 npm test
 ```
 
-Node ≥ 20, aucune dépendance : nomenclature, calcul (cas de référence calculé à la main), validation d'import, CSV, cohérence des données et de la configuration (`outils/tests/test_calcul.mjs`).
+Node ≥ 20, aucune dépendance : nomenclature, calcul (cas de référence calculé à la main), validation d'import, CSV, cohérence des données et de la configuration (`outils/tests/test_calcul.mjs`), vue du ciel (`outils/tests/test_vue_ciel.mjs`).
 
 ## Organigramme : fichiers et flux de données
 
@@ -185,10 +185,11 @@ flowchart TD
         CONF["js/config.js<br/>CBShConfig (réglages, textes)"]
         CALC["js/calcul.js<br/>CBShCalcul (calcul pur)"]
         IO["js/projet_io.js<br/>CBShProjet (sauvegarde, import, CSV)"]
+        VC["js/vue_ciel.js<br/>CBShVueCiel (vue du ciel)"]
         APP["js/app.js<br/>interface"]
     end
 
-    TESTS["outils/tests/test_calcul.mjs<br/>(npm test)"]
+    TESTS["outils/tests/*.mjs<br/>(npm test)"]
     LS[("localStorage<br/>sauvegarde auto")]
     FICH[/"Export .json · .csv<br/>Import .json"/]
 
@@ -210,6 +211,8 @@ flowchart TD
     CALC --> IO
     CALC --> APP
     IO --> APP
+    VC --> APP
+    CONF --> VC
 
     NOM -->|fetch| APP
     ZON -->|fetch| APP
@@ -228,7 +231,7 @@ flowchart TD
     PROJ --> TESTS
 ```
 
-Ordre de chargement des scripts dans `index.html` : `config.js` → `calcul.js` → `projet_io.js` → `app.js`. Chacun expose un objet global (`CBShConfig`, `CBShCalcul`, `CBShProjet`) lu par les suivants.
+Ordre de chargement des scripts dans `index.html` : `config.js` → `calcul.js` → `projet_io.js` → `vue_ciel.js` → `app.js`. Chacun expose un objet global (`CBShConfig`, `CBShCalcul`, `CBShProjet`, `CBShVueCiel`) lu par les suivants.
 
 ## Arborescence détaillée
 
@@ -248,6 +251,7 @@ cbsh_visuel/
 │   │                                calculerScenario, ecartScenarios, verifierDonnees
 │   ├── projet_io.js                 pur et testé : enveloppe de sauvegarde, validation d'un projet importé,
 │   │                                génération du CSV, noms de fichiers
+│   ├── vue_ciel.js                  pur et testé : plan à l'échelle de la parcelle (treemap, cotes, SVG)
 │   └── app.js                       interface : onglets, rendu, saisie, bascule A/B, étiquettes, zones cliquables,
 │                                    grisage, popups, menu Projet, aide
 │
@@ -270,7 +274,7 @@ cbsh_visuel/
 │   ├── generer_zones.py             contours en mètres → data/zones.json
 │   ├── generer_image_aide.py        → assets/aide_cbsh_nomenclature.svg
 │   ├── requirements.txt             openpyxl (conversion Excel seulement)
-│   └── tests/test_calcul.mjs        tests Node (npm test)
+│   └── tests/                       test_calcul.mjs, test_vue_ciel.mjs : tests Node (npm test)
 │
 └── docs/                            captures d'écran du README
 ```

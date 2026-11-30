@@ -41,6 +41,7 @@ function validerProjet(brut, nomenclature, zonesDonnees) {
   const { parcelle, scenarios, facade_vegetalisee: facade, lignes } = brut;
 
   if (!parcelle || ![parcelle.largeur, parcelle.profondeur, parcelle.surface].every(estNombre)) erreurs.push("Parcelle : largeur, profondeur et surface attendues.");
+  else if (!(parcelle.largeur > 0 && parcelle.profondeur > 0)) erreurs.push("Parcelle : largeur et profondeur doivent être supérieures à 0 (le plan est dessiné à cette échelle).");
   if (!Array.isArray(scenarios) || scenarios.length !== CLES_SCENARIOS.length || !CLES_SCENARIOS.every((c, i) => scenarios[i]?.cle === c)) {
     erreurs.push(`Scénarios : ${CLES_SCENARIOS.join(" et ")} attendus, dans cet ordre.`);
   }

@@ -1,5 +1,14 @@
 # Changelog — Outil CBSh
 
+## 0.9.2 — vue du ciel à l'échelle de la parcelle
+- **Nouveau sélecteur d'affichage « Axonométrie | Vue du ciel »** (l'ancien libellé « Illustration » devient « Axonométrie »). La vue du ciel est un plan à l'échelle de la parcelle, généré à partir des surfaces saisies du scénario actif : les aires sont exactement proportionnelles aux m² (disposition en treemap ; la position est indicative, pas une localisation).
+- **Dimensions de la parcelle** (largeur × profondeur, de 10 à 300 m ou plus selon le site) saisies dans la pastille « Parcelle L × P m » de l'en-tête ; validation immédiate, la surface de la parcelle devient L × P. Cotes de la parcelle, de l'emprise bâtie et du reste affichées sur le plan.
+- **Lecture** : emprise bâtie (toitures) à gauche avec acrotère vu du dessus, voiries regroupées (bleu foncé), espaces verts et eau (bleuté), toitures bitumées grises, toitures végétalisées vert clair, arbres et arbustes dessinés en élévation selon les strates cochées, part non saisie hachurée. Si Σ des surfaces > L × P, le plan est réduit à l'échelle et un avertissement s'affiche.
+- **Interaction** : clic (ou Entrée / Espace) sur une surface = ouverture de la popup de sa zone ; les autres surfaces sont grisées pendant l'édition ; les zones sans surface sont proposées par un bouton « + ».
+- **Fichiers** : `js/vue_ciel.js` (nouveau, logique pure) ; modifiés : `index.html`, `css/style.css`, `js/config.js` (constantes de la vue), `js/app.js`, `js/projet_io.js` (dimensions de parcelle > 0 exigées à l'import).
+- **Tests** : 53 (8 nouveaux dans `outils/tests/test_vue_ciel.mjs` : proportionnalité, emprise, dépassement, SVG, plafonds de végétation, validation, ordre des scripts) ; `npm test` lance les deux fichiers.
+- Le découpage de `app.js` est décalé en 0.9.4.
+
 ## 0.9.1 — nouveaux scénarios d'exemple : A = valeurs par défaut, B = variante « best », mêmes surfaces
 - **Projet d'exemple refait sur les surfaces de l'axonométrie** : les deux scénarios ont désormais, zone par zone, les mêmes surfaces (Σ = 966 m² comptés ; la venelle dallée de 34 m² reste hors CBSh). Seules les typologies, donc les coefficients, changent. Avant, la base comptait 400 m² de toitures, 450 m² de voiries et 150 m² d'espaces verts, là où l'illustration en dessine 504, 231 et 217 (+ 14 m² d'eau) : les deux scénarios décrivaient deux projets différents.
 - **A = « Projet de base » = coefficients par défaut de la nomenclature** (ceux de « Je ne sais pas » : sédum 0,1 sur les toitures végétalisées, minérale imperméable 0 pour les voiries, pleine terre 1 strate 0,7, espace vert sur dalle < 30 cm 0,3, bassin 0,2). **CBSh 198,7 / 966 = 0,2057.**

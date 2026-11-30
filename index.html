@@ -38,6 +38,20 @@
     <button type="button" class="onglet" role="tab" id="onglet-aide" aria-controls="panneau-aide" aria-selected="false" tabindex="-1">Aide</button>
   </div>
   <div class="actions">
+    <div class="menu-parcelle">
+      <button type="button" class="bouton-menu" id="bouton-parcelle" aria-expanded="false" aria-controls="menu-parcelle" title="Dimensions de la parcelle : le plan de l'Accueil est dessiné à cette échelle">
+        Parcelle <span id="texte-parcelle">40 × 25 m</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="menu-panneau menu-panneau--parcelle" id="menu-parcelle" hidden>
+        <p class="menu-etat">Dimensions de la parcelle. La vue du ciel de l'Accueil est dessinée à cette échelle.</p>
+        <div class="parcelle-champs">
+          <label>Largeur <input type="number" id="champ-largeur" inputmode="decimal" min="0" step="any" aria-describedby="parcelle-message"> <span>m</span></label>
+          <label>Profondeur <input type="number" id="champ-profondeur" inputmode="decimal" min="0" step="any" aria-describedby="parcelle-message"> <span>m</span></label>
+        </div>
+        <p class="menu-etat" id="parcelle-message" role="status"></p>
+      </div>
+    </div>
     <div class="menu-projet">
       <button type="button" class="bouton-menu" id="bouton-projet" aria-expanded="false" aria-controls="menu-projet">
         Projet
@@ -107,11 +121,12 @@
     <header class="plan-tete">
       <div>
         <h2 id="titre-plan" class="titre-carte">Plan de la parcelle</h2>
-        <p class="sous-carte">Isométrie à l'échelle · coupe du sol par type de surface</p>
+        <p class="sous-carte" id="sous-plan">Isométrie à l'échelle · coupe du sol par type de surface</p>
       </div>
-      <div class="affichage" role="group" aria-label="Affichage de l'axonométrie">
+      <div class="affichage" role="group" aria-label="Affichage du plan">
         <span class="affichage-lib">Affichage :</span>
-        <button type="button" class="bouton-aff actif" aria-pressed="true" aria-disabled="true" title="Modes d'affichage : à venir">Illustration</button>
+        <button type="button" class="bouton-aff actif" data-vue="axo" aria-pressed="true">Axonométrie</button>
+        <button type="button" class="bouton-aff" data-vue="ciel" aria-pressed="false">Vue du ciel</button>
         <button type="button" class="bouton-aff" aria-pressed="false" aria-disabled="true" tabindex="-1" title="Modes d'affichage : à venir">Catégorie</button>
         <button type="button" class="bouton-aff" aria-pressed="false" aria-disabled="true" tabindex="-1" title="Modes d'affichage : à venir">Strates</button>
         <button type="button" class="bouton-aff" aria-pressed="false" aria-disabled="true" tabindex="-1" title="Modes d'affichage : à venir">Coef.</button>
@@ -130,8 +145,23 @@
         <svg class="liens" id="liens" viewBox="0 0 1370 703" aria-hidden="true"></svg>
         <div id="etiquettes" class="etiquettes"></div>
       </div>
+      <div class="plan-ciel" id="plan-ciel" hidden>
+        <svg class="vue-ciel" id="vue-ciel" role="group" aria-label="Vue du ciel : cliquer sur une surface pour la modifier"></svg>
+        <p class="vc-message" id="vc-message" role="status" hidden></p>
+        <div class="vc-vides" id="vc-vides"></div>
+        <ul class="vc-legende" aria-label="Légende">
+          <li><i class="vc-pastille" style="background:#7d8288"></i>Toiture bitumée</li>
+          <li><i class="vc-pastille" style="background:#b9d6a0"></i>Toitures végétalisées</li>
+          <li><i class="vc-pastille" style="background:#efeae0"></i>Acrotère</li>
+          <li><i class="vc-pastille" style="background:#27415c"></i>Voiries</li>
+          <li><i class="vc-pastille" style="background:#588157"></i>Espaces verts</li>
+          <li><i class="vc-pastille" style="background:#6fb3d9"></i>Eau</li>
+          <li><i class="vc-pastille vc-pastille--arbre"></i>Arbres, arbustes</li>
+          <li><i class="vc-pastille vc-pastille--hors"></i>Non saisie</li>
+        </ul>
+      </div>
     </div>
-    <p class="aide">Cliquer sur une zone de l'illustration ou sur une étiquette pour saisir ses surfaces · une étiquette par ligne du tableau</p>
+    <p class="aide" id="aide-plan">Cliquer sur une zone de l'illustration ou sur une étiquette pour saisir ses surfaces · une étiquette par ligne du tableau</p>
   </section>
 
   <section class="carte mosaique" aria-labelledby="titre-mosaique">
@@ -339,13 +369,14 @@
   <p>Le CBSh est un indicateur élaboré au sein du GT 7 – Biodiversité, piloté par le CSTB, dans le cadre du projet Cap 2030.</p>
   <p>Plus d'informations : <a href="https://www.planbatimentdurable.developpement-durable.gouv.fr/gt-biodiversite-a1638.html" rel="noopener">GT 7 Biodiversité</a></p>
   <p>Conception et développement : Guillaume Meunier</p>
-  <p class="pied-version">CBSh visuel · version 0.9.1 (version test) · licence GPL-3.0 · <a href="https://github.com/alliages/cbsh_visuel" rel="noopener">code source</a> · les valeurs affichées sont des données d'exemple</p>
+  <p class="pied-version">CBSh visuel · version 0.9.2 (version test) · licence GPL-3.0 · <a href="https://github.com/alliages/cbsh_visuel" rel="noopener">code source</a> · les valeurs affichées sont des données d'exemple</p>
 </footer>
 
 </div>
 <script src="js/config.js"></script>
 <script src="js/calcul.js"></script>
 <script src="js/projet_io.js"></script>
+<script src="js/vue_ciel.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

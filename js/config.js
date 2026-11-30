@@ -45,6 +45,23 @@ const ETIQ_DECALAGE_REPERE = 10;                    // décalage vertical entre 
 const ETIQ_RAYON_REPERE = 5;                        // rayon du point de repère sur l'illustration
 const ETIQ_PASSES_MAX = 50;                         // rangement des étiquettes : nombre maximal de passes d'échanges
 
+// ================= Vue du ciel (plan à l'échelle de la parcelle, 0.9.2) =================
+// Plan dessiné à partir des dimensions de la parcelle (largeur × profondeur) et des surfaces saisies : l'échelle s'adapte (10 m comme 300 m).
+// Unités du dessin : « u » = unité du viewBox du SVG (le SVG se met à la largeur de la carte).
+const VUE_LARGEUR = 800;                           // u : largeur du viewBox
+const VUE_MARGES = { gauche: 16, droite: 44, haut: 50, bas: 36 };    // u : cotes, couronnes d'arbres qui dépassent du plan
+const VUE_HAUTEUR_PLAN_MAX = 420;                  // u : hauteur maximale du plan (parcelle étroite et profonde)
+const DIMENSION_MAX = 10000;                       // m : largeur ou profondeur maximale saisissable
+const ARBRE_M2 = 50;                               // 1 arbre pour 50 m² d'une surface dont la strate arborée est cochée
+const ARBRE_VOIRIE_M2 = 40;                        // voirie « avec arbres » : plus de 2 arbres / 100 m² (ici 2,5)
+const ARBUSTE_M2 = 40;                             // 1 massif d'arbustes pour 40 m² (strate arbustive cochée)
+const ARBRES_MAX = 12, ARBUSTES_MAX = 10;          // nombre maximal par surface (lisibilité)
+const ARBRE_RAYON_M = 3, ARBUSTE_RAYON_M = 1.2;    // m : rayon réel de la couronne ; le pictogramme suit l'échelle, borné ci-dessous
+const ARBRE_RAYON_U = [6, 13], ARBUSTE_RAYON_U = [3, 6.5];     // u : bornes du rayon des pictogrammes
+const ACROTERE_M = 0.35, ACROTERE_U = [3, 6];       // épaisseur de l'acrotère (m) et ses bornes d'affichage (u)
+const ETIQ_VUE_MIN_U = [18, 14];                   // u : taille minimale (largeur, hauteur) d'une surface pour afficher son numéro
+const M2_VUE_MIN_U = [56, 34];                     // u : … et sa surface en m²
+
 // ================= Aide =================
 const AIDE_SEUIL_SECTION = 0.3;                     // une section est « courante » quand son haut a passé ce rapport de la hauteur de l'écran
 
@@ -79,6 +96,13 @@ const TEXTES = {
   importIllisible: "Import impossible : le fichier n'a pas pu être lu.",
   importRefuse: (motifs) => `Import refusé : ${motifs}`,
   importAutres: (n) => ` (+ ${n} autres)`,
+  parcelleInvalide: (max) => `Dimensions invalides : deux nombres supérieurs à 0 et d'au plus ${max} m.`,
+  planDepasse: (somme, parcelle) => `La somme des surfaces (${somme} m²) dépasse la parcelle (${parcelle} m²) : le plan est réduit à l'échelle.`,
+  sousPlan: { axo: "Isométrie à l'échelle · coupe du sol par type de surface",
+              ciel: "Plan à l'échelle de la parcelle · surfaces proportionnelles, localisation non représentative" },
+  aidePlan: { axo: "Cliquer sur une zone de l'illustration ou sur une étiquette pour saisir ses surfaces · une étiquette par ligne du tableau",
+              ciel: "Cliquer sur une surface pour modifier ses m² · une zone sans surface s'ajoute avec les boutons « + » sous le plan" },
+  planVide: "Aucune surface saisie : le plan apparaît dès la première surface.",
   importStockage: "Import impossible : ce navigateur n'autorise pas l'enregistrement local.",
 };
 
@@ -90,6 +114,8 @@ globalThis.CBShConfig = Object.freeze({
   PLAN_LARGEUR, PLAN_HAUTEUR, PLAN_X_AXO, PLAN_LARGEUR_AXO, ETIQ_LARGEUR, ETIQ_HAUTEUR, ETIQ_ECART_AXO, ETIQ_MAX_PAR_COTE,
   ETIQ_PAS_MAX, ETIQ_COUDE_DANS_AXO, ETIQ_DECALAGE_REPERE, ETIQ_RAYON_REPERE, ETIQ_PASSES_MAX,
   AIDE_SEUIL_SECTION,
+  VUE_LARGEUR, VUE_MARGES, VUE_HAUTEUR_PLAN_MAX, DIMENSION_MAX, ARBRE_M2, ARBRE_VOIRIE_M2, ARBUSTE_M2, ARBRES_MAX, ARBUSTES_MAX,
+  ARBRE_RAYON_M, ARBUSTE_RAYON_M, ARBRE_RAYON_U, ARBUSTE_RAYON_U, ACROTERE_M, ACROTERE_U, ETIQ_VUE_MIN_U, M2_VUE_MIN_U,
   CLE_STOCKAGE, FORMAT, VERSION_FORMAT, DELAI_SAUVEGARDE_MS, DELAI_CONFIRMATION_MS, ERREURS_AFFICHEES,
   TEXTE_MAX, ZONE_ID_MAX, LIGNES_MAX, TAILLE_FICHIER_MAX, SEPARATEUR_CSV, DECIMALES_M2, DECIMALES_CBSH,
   LIBELLE_ECO_AMENAGEABLES, TEXTES,

@@ -1,12 +1,15 @@
-// CBSh visuel — interface (0.9.0) : onglets, chargement des données, rendu, saisie des surfaces du scénario actif (A ou B),
+// CBSh visuel — interface (0.9.2) : onglets, chargement des données, rendu, saisie des surfaces du scénario actif (A ou B),
 // bascule par les cartes de résultat, noms de scénarios modifiables, étiquettes cliquables de toutes les lignes (colonnes à gauche
 // et à droite de l'illustration), zones à 0 m² grisées, popup de zone sur 2 colonnes, suppression des lignes vides, aide,
-// sauvegarde locale, export / import JSON et export CSV. Le calcul est dans calcul.js, la validation et le CSV dans projet_io.js.
+// sauvegarde locale, export / import JSON et export CSV, vue du ciel à l'échelle de la parcelle (dimensions dans la pastille « Parcelle »).
+// Le calcul est dans calcul.js, la validation et le CSV dans projet_io.js, la disposition et le dessin de la vue du ciel dans vue_ciel.js.
 "use strict";
 // Dépend de calcul.js (chargé avant, expose CBShCalcul).
 const { indexerTypologies, calculerScenario, ecartScenarios, strateValide, verifierDonnees, zoneDeLigne: zoneDeLigneDans } = CBShCalcul;
 // Dépend aussi de projet_io.js (chargé avant, expose CBShProjet).
 const { serialiser, lireSauvegarde, validerProjet, lireFichierProjet, genererCsv, nomFichier } = CBShProjet;
+// Dépend aussi de vue_ciel.js (chargé avant, expose CBShVueCiel).
+const { construireVue } = CBShVueCiel;
 
 // ================= Réglages =================
 // Les valeurs modifiables (chemins, seuils, dimensions du plan, textes d'état) sont dans config.js.
@@ -15,7 +18,7 @@ const { CHEMIN_NOMENCLATURE, CHEMIN_PROJET, CHEMIN_ZONES, CHEMIN_AXO, LANGUE,
         ECHELLE_BARRE_KPI, SEUIL_NUMERO_MOSAIQUE, SEUIL_M2_MOSAIQUE, SEUIL_ECART_AFFICHE,
         PLAN_LARGEUR, PLAN_HAUTEUR, PLAN_X_AXO, PLAN_LARGEUR_AXO, ETIQ_LARGEUR, ETIQ_HAUTEUR, ETIQ_ECART_AXO, ETIQ_MAX_PAR_COTE,
         ETIQ_PAS_MAX, ETIQ_COUDE_DANS_AXO, ETIQ_DECALAGE_REPERE, ETIQ_RAYON_REPERE, ETIQ_PASSES_MAX, AIDE_SEUIL_SECTION,
-        CLE_STOCKAGE, DELAI_SAUVEGARDE_MS, DELAI_CONFIRMATION_MS, ERREURS_AFFICHEES, LIBELLE_ECO_AMENAGEABLES, TEXTES } = CBShConfig;
+        CLE_STOCKAGE, DIMENSION_MAX, DELAI_SAUVEGARDE_MS, DELAI_CONFIRMATION_MS, ERREURS_AFFICHEES, LIBELLE_ECO_AMENAGEABLES, TEXTES } = CBShConfig;
 const ONGLETS = ["accueil", "saisie", "aide"];             // identifiants : #onglet-<id> (bouton) et #panneau-<id> (contenu)
 const ONGLET_PAR_DEFAUT = "accueil";
 const ETIQ_X_DROITE = PLAN_X_AXO + PLAN_LARGEUR_AXO + ETIQ_ECART_AXO;   // abscisse de la colonne de droite (1 090)
@@ -48,8 +51,9 @@ let resultats = {};          // clé de scénario → résultat de calculerScena
 let scenarioActif = SCENARIO_PAR_DEFAUT;   // scénario modifiable (bascule A / B)
 let sauvegardeActive = false;  // vrai dès la première modification (ou après une restauration) : avant, rien n'est écrit dans le navigateur
 let minuteurSauvegarde = null; // sauvegarde différée en attente (null = aucune)
+let vueActive = "axo";          // affichage du plan de l'Accueil : "axo" (axonométrie) ou "ciel" (vue du ciel à l'échelle)
 let cleGrisage = null;         // zones actuellement grisées (clé) : le calque n'est refait que si elle change
-let declencheur = null;        // étiquette qui a ouvert la popup (elle est redessinée à la validation : le focus lui est rendu par son n° de ligne)
+let declencheur = null;        // étiquette (ou surface de la vue du ciel) qui a ouvert la popup (redessinée à la validation : le focus lui est rendu par son n° de ligne)
 let brouillon = null;          // saisie en cours dans la popup : { zone, categorie, lignes: [lignes brouillon] } (rien n'est appliqué avant « Valider »)
 
 // Éléments de la page (le script est chargé en fin de <body> : ils existent déjà)
@@ -497,8 +501,135 @@ function recalculer() {
   majGain();
   majGrisage();
   rendreEtiquettes();
+  rendreVueCiel();
   majMosaique();
   majTableau();
+}
+
+// ================= Vue du ciel et dimensions de la parcelle (0.9.2) =================
+/** Dessine la vue du ciel du scénario actif (seulement si elle est affichée) : plan à l'échelle de la parcelle, message d'état,
+ *  boutons des zones qui n'ont encore aucune surface (invisibles sur le plan, donc à ajouter par ces boutons). */
+function rendreVueCiel() {
+  if (vueActive !== "ciel") return;
+  const svg = document.getElementById("vue-ciel");
+  const message = document.getElementById("vc-message");
+  const { largeur, profondeur } = projet.parcelle;
+  let texte = "";
+  if (largeur > 0 && profondeur > 0) {
+    const vue = construireVue(projet.lignes, typologies, scenarioActif, projet.parcelle);
+    svg.setAttribute("viewBox", `0 0 ${vue.largeur} ${vue.hauteur.toFixed(1)}`);
+    svg.innerHTML = vue.svg;
+    if (vue.vide) texte = TEXTES.planVide;
+    else if (vue.plan.depasse) texte = TEXTES.planDepasse(entier(vue.plan.somme), entier(vue.plan.aire));
+  } else {
+    svg.innerHTML = "";
+    texte = TEXTES.parcelleInvalide(entier(DIMENSION_MAX));
+  }
+  message.hidden = texte === "";
+  message.textContent = texte;
+  const vides = zonesDonnees.zones.filter((z) => z.type === "saisie" && lignesDeZone(z).every((l) => surfaceActive(l) === 0));
+  document.getElementById("vc-vides").innerHTML = vides.length
+    ? `<span>Sans surface dans ${esc(scenarioCourant().nom)} :</span>`
+      + vides.map((z) => `<button type="button" class="vc-vide" data-zone="${esc(z.id)}">+ ${esc(z.libelle)}</button>`).join("")
+    : "";
+}
+
+/** Grise la vue du ciel hors des surfaces de la zone ouverte dans la popup (comme l'axonométrie). */
+function focaliserCiel(zone) {
+  if (vueActive !== "ciel" || zone?.type !== "saisie") return;
+  const svg = document.getElementById("vue-ciel");
+  const lignes = new Set(lignesDeZone(zone).map((l) => String(l.n)));
+  svg.classList.add("vue-ciel--focus");
+  svg.querySelectorAll("[data-ligne]").forEach((el) => {
+    el.classList.toggle(el.classList.contains("vc-cellule") ? "vc-cellule--ouverte" : "vc-veg--ouverte", lignes.has(el.dataset.ligne));
+  });
+}
+
+/** Bascule entre l'axonométrie et la vue du ciel. */
+function definirVue(vue) {
+  vueActive = vue;
+  document.querySelector(".plan-stage").hidden = vue !== "axo";
+  document.getElementById("plan-ciel").hidden = vue !== "ciel";
+  document.querySelectorAll(".bouton-aff[data-vue]").forEach((bouton) => {
+    const actif = bouton.dataset.vue === vue;
+    bouton.classList.toggle("actif", actif);
+    bouton.setAttribute("aria-pressed", String(actif));
+  });
+  document.getElementById("sous-plan").textContent = TEXTES.sousPlan[vue];
+  document.getElementById("aide-plan").textContent = TEXTES.aidePlan[vue];
+  rendreVueCiel();
+}
+
+function initialiserVue() {
+  document.querySelectorAll(".bouton-aff[data-vue]").forEach((bouton) => {
+    bouton.addEventListener("click", () => definirVue(bouton.dataset.vue));
+  });
+  const svg = document.getElementById("vue-ciel");
+  const ouvrirSurface = (el) => {                                     // clic sur une surface ou un arbre : popup de la zone de la ligne
+    const n = Number(el.closest("[data-ligne]")?.dataset.ligne);
+    const zone = ligneDe(n) && zoneDeLigne(ligneDe(n));
+    if (zone) ouvrirPopup(zone.id, { ligne: n });
+  };
+  svg.addEventListener("click", (e) => { if (e.target.closest(".vc-cellule, .vc-veg")) ouvrirSurface(e.target); });
+  svg.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches(".vc-cellule")) { e.preventDefault(); ouvrirSurface(e.target); }
+  });
+  document.getElementById("vc-vides").addEventListener("click", (e) => {
+    const bouton = e.target.closest(".vc-vide");
+    if (bouton) ouvrirPopup(bouton.dataset.zone);
+  });
+}
+
+/** Pastille « Parcelle L × P m » de l'en-tête : texte à jour avec les dimensions du projet. */
+function majPastilleParcelle() {
+  const dim = (x) => espaceInsecable(nf1.format(x));
+  document.getElementById("texte-parcelle").textContent = `${dim(projet.parcelle.largeur)} × ${dim(projet.parcelle.profondeur)}${NBSP}m`;
+}
+
+/** Menu de la pastille : largeur et profondeur (m). Chaque frappe valide est appliquée tout de suite (surface = largeur × profondeur,
+ *  arrondie au centième) ; une saisie invalide est signalée et ne change rien. La fermeture du menu remet les champs aux valeurs retenues. */
+function initialiserParcelle() {
+  const bouton = document.getElementById("bouton-parcelle");
+  const panneau = document.getElementById("menu-parcelle");
+  const champs = { largeur: document.getElementById("champ-largeur"), profondeur: document.getElementById("champ-profondeur") };
+  const message = document.getElementById("parcelle-message");
+  const valide = (v) => Number.isFinite(v) && v > 0 && v <= DIMENSION_MAX;
+  const textesSurface = () => `Surface : ${entier(projet.parcelle.surface)}${NBSP}m².`;
+
+  const afficherValeurs = () => {
+    for (const [cle, champ] of Object.entries(champs)) { champ.value = projet.parcelle[cle]; champ.setAttribute("aria-invalid", "false"); }
+    delete message.dataset.erreur;
+    message.textContent = textesSurface();
+  };
+  const ouvrir = (ouvert) => {
+    panneau.hidden = !ouvert;
+    bouton.setAttribute("aria-expanded", String(ouvert));
+    afficherValeurs();
+    if (ouvert) champs.largeur.focus();
+  };
+  const saisir = () => {
+    const largeur = champs.largeur.valueAsNumber, profondeur = champs.profondeur.valueAsNumber;
+    champs.largeur.setAttribute("aria-invalid", String(!valide(largeur)));
+    champs.profondeur.setAttribute("aria-invalid", String(!valide(profondeur)));
+    if (!valide(largeur) || !valide(profondeur)) {
+      message.dataset.erreur = "";
+      message.textContent = TEXTES.parcelleInvalide(entier(DIMENSION_MAX));
+      return;
+    }
+    delete message.dataset.erreur;
+    projet.parcelle = { largeur, profondeur, surface: Math.round(largeur * profondeur * 100) / 100 };
+    message.textContent = textesSurface();
+    majPastilleParcelle();
+    rendreVueCiel();
+    projetModifie();
+  };
+
+  bouton.addEventListener("click", () => ouvrir(panneau.hidden));
+  for (const champ of Object.values(champs)) champ.addEventListener("input", saisir);
+  document.addEventListener("click", (e) => { if (!panneau.hidden && !e.target.closest(".menu-parcelle")) ouvrir(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panneau.hidden) { ouvrir(false); bouton.focus(); } });
+  panneau.addEventListener("focusout", (e) => { if (e.relatedTarget && !e.relatedTarget.closest(".menu-parcelle")) ouvrir(false); });
+  majPastilleParcelle();
 }
 
 // ================= Bascule de scénario =================
@@ -900,6 +1031,7 @@ function montrerPopup() {
 function focaliserZone(idZone) {
   retirerFocus();
   const zone = zonesDonnees.zones.find((z) => z.id === idZone);
+  focaliserCiel(zone);
   if (!zone?.chemin) return;
   const [x, y, largeur, hauteur] = zonesDonnees.viewBox.split(" ");
   document.getElementById("calque-focus").innerHTML =
@@ -912,13 +1044,16 @@ function focaliserZone(idZone) {
 function retirerFocus() {
   document.querySelector(".plan-stage").classList.remove("plan-stage--focus");
   document.getElementById("calque-focus").innerHTML = "";
+  const ciel = document.getElementById("vue-ciel");
+  ciel.classList.remove("vue-ciel--focus");
+  ciel.querySelectorAll(".vc-cellule--ouverte, .vc-veg--ouverte").forEach((el) => el.classList.remove("vc-cellule--ouverte", "vc-veg--ouverte"));
 }
 
 /** Ouvre la popup d'une zone ; `ajouter` ajoute d'emblée une nouvelle ligne (bouton « + Ajouter une surface ») ;
  *  `ligne` : numéro de la ligne dont le champ de surface reçoit le focus (clic sur une étiquette). */
 function ouvrirPopup(idZone, { ajouter = false, ligne = null } = {}) {
   const zone = trouverZone(idZone);
-  if (!popup.open) declencheur = document.activeElement?.closest?.(".etiq") ?? null;       // pour rendre le focus à l'étiquette à la fermeture
+  if (!popup.open) declencheur = document.activeElement?.closest?.(".etiq, .vc-cellule") ?? null;       // pour rendre le focus à l'étiquette (ou à la surface du plan) à la fermeture
   document.querySelectorAll(".zone-axo").forEach((el) => el.classList.toggle("zone-axo--ouverte", el.dataset.zone === idZone));
   focaliserZone(idZone);
   brouillon = null;
@@ -1048,7 +1183,7 @@ function initialiserPopup() {
     brouillon = null;
     document.querySelectorAll(".zone-axo--ouverte").forEach((el) => el.classList.remove("zone-axo--ouverte"));
     retirerFocus();
-    if (declencheur) document.querySelector(`.etiq[data-ligne="${declencheur.dataset.ligne}"]`)?.focus();
+    if (declencheur) document.querySelector(`${declencheur.matches(".vc-cellule") ? ".vc-cellule" : ".etiq"}[data-ligne="${declencheur.dataset.ligne}"]`)?.focus();
     declencheur = null;
   });
 
@@ -1233,6 +1368,8 @@ async function demarrer() {
   initialiserRenommage();
   initialiserAide();
   initialiserMenuProjet();
+  initialiserVue();
+  initialiserParcelle();
   window.addEventListener("pagehide", () => { if (minuteurSauvegarde !== null) sauvegarder(); });      // écrit la saisie en attente avant de quitter
   definirScenarioActif(scenarioActif);                     // rend le tableau, place le champ de la parcelle et calcule
   if (restauration) afficherMessage(restauration.texte, restauration.erreur);

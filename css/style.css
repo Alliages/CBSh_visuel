@@ -1,4 +1,4 @@
-/* CBSh — feuille de style (0.9.0). Réglages, palette et dimensions en tête de fichier. */
+/* CBSh — feuille de style (0.9.2). Réglages, palette et dimensions en tête de fichier. */
 
 /* ============================== Réglages ============================== */
 @font-face {
@@ -115,8 +115,20 @@ a { color: inherit; }
 @media (max-width: 1400px) { .entete { gap: 16px; } .onglet, .bouton-export { padding: 0 20px; } }   /* 0.8.16 : trois onglets + menu + export tiennent sans passer le sous-titre sur 2 lignes */
 .bouton-export:disabled { opacity: .45; cursor: not-allowed; }
 
+/* Pastille « Parcelle » (0.9.2) : dimensions de la parcelle, échelle de la vue du ciel */
+.menu-panneau--parcelle { width: 300px; }
+.parcelle-champs { display: grid; gap: 8px; margin: 2px 6px 4px; }
+.parcelle-champs label { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.parcelle-champs input {
+  width: 100%; height: 38px; padding: 0 10px;
+  border: 1.3px solid var(--gris-clair); border-radius: 10px; background: var(--gris-champ);
+  font: inherit; font-weight: 600; text-align: right;
+}
+.parcelle-champs input[aria-invalid="true"] { border-color: var(--terre); background: #fbefe9; }
+#parcelle-message[data-erreur] { color: var(--terre); font-weight: 600; }
+
 /* Menu « Projet » (0.8.16) : sauvegarde locale, export / import JSON, retour à l'exemple */
-.menu-projet { position: relative; }
+.menu-projet, .menu-parcelle { position: relative; }
 .bouton-menu { height: 46px; padding: 0 16px; gap: 6px; border: var(--trait) solid var(--jet); border-radius: 23px; background: var(--carte); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; }
 .bouton-menu[aria-expanded="true"] { background: var(--gris-champ); }
 .menu-panneau { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 320px; padding: 10px; border: var(--trait) solid var(--jet); border-radius: 16px; background: var(--carte); box-shadow: var(--ombre); display: grid; gap: 4px; }
@@ -230,6 +242,33 @@ a { color: inherit; }
 }
 .bouton-aff.actif { background: var(--celadon); border-color: var(--jet); color: var(--jet); font-weight: 600; }
 [aria-disabled="true"] { cursor: default; }
+
+/* ============================== Accueil : vue du ciel (0.9.2) ============================== */
+.bouton-aff:not([aria-disabled="true"]) { cursor: pointer; }
+.bouton-aff:not([aria-disabled="true"]):not(.actif):hover { border-color: var(--jet); color: var(--jet); }
+.plan-ciel { width: min(100%, 1000px); margin: 0 auto; }
+.vue-ciel { width: 100%; height: auto; border-radius: 20px; background: var(--fond-scenario); transition: background-color .25s; }
+.vc-cellule { cursor: pointer; outline: none; }
+.vc-cellule:hover .vc-cadre, .vc-cellule:focus-visible .vc-cadre, .vc-cellule--survol .vc-cadre { stroke: var(--or); stroke-width: 3; stroke-dasharray: 7 5; }
+.vc-cellule--ouverte .vc-cadre { stroke: var(--or); stroke-width: 3; stroke-dasharray: 7 5; }
+.vc-veg { cursor: pointer; }
+.vc-halo { stroke: var(--carte); stroke-width: 5; paint-order: stroke; }
+.vc-hors { pointer-events: all; }
+/* Zone ouverte dans la popup : le reste du plan est grisé (comme l'axonométrie) */
+.vue-ciel--focus .vc-cellule:not(.vc-cellule--ouverte), .vue-ciel--focus .vc-veg:not(.vc-veg--ouverte), .vue-ciel--focus .vc-hors { filter: grayscale(1) brightness(1.06) contrast(.88); }
+.vc-message { margin: 8px 0 0; padding: 8px 14px; border-radius: 12px; background: #fbefe9; color: var(--terre); font-size: 14px; font-weight: 600; }
+.vc-vides { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; font-size: 13px; font-weight: 500; color: var(--gris); }
+.vc-vides:empty { display: none; }
+.vc-vide {
+  height: 30px; padding: 0 12px; border: 1.3px dashed var(--gris); border-radius: 15px;
+  background: var(--gris-champ); color: var(--jet); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.vc-vide:hover { border-color: var(--jet); background: var(--celadon); }
+.vc-legende { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: 13px; font-weight: 500; color: var(--gris); }
+.vc-legende li { display: inline-flex; align-items: center; gap: 6px; }
+.vc-pastille { display: inline-block; width: 14px; height: 14px; border: 1.3px solid var(--jet); border-radius: 3px; }
+.vc-pastille--arbre { border-radius: 50%; background: #b9d6a8; }
+.vc-pastille--hors { background: repeating-linear-gradient(45deg, #f4f4f2 0 3px, #cfd1cf 3px 4px); border-style: dashed; }
 
 /* Sélecteur de scénario segmenté et nommé */
 .selecteur {
