@@ -118,7 +118,15 @@ a { color: inherit; }
 /* Pastille « Parcelle » (0.9.2) : dimensions de la parcelle, échelle de la vue du ciel */
 .menu-panneau--parcelle { width: 300px; }
 .parcelle-champs { display: grid; gap: 8px; margin: 2px 6px 4px; }
-.parcelle-champs label { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+/* 0.9.3 : une ligne par dimension (libellé, champ, unité, cadenas) ; une dimension non figée est calculée (lecture seule si l'autre est figée) */
+.parcelle-ligne { display: grid; grid-template-columns: 84px 1fr auto 38px; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.parcelle-surface { font-weight: 600; color: var(--jet); }
+.parcelle-champs input:read-only { background: #fff; border-style: dashed; color: var(--gris); }
+.cadenas { width: 38px; height: 38px; display: grid; place-items: center; border: 1.3px solid var(--gris-clair); border-radius: 10px; background: #fff; color: var(--gris); cursor: pointer; }
+.cadenas:hover { border-color: var(--jet); color: var(--jet); }
+.cadenas[aria-pressed="true"] { background: var(--fern); border-color: var(--fern); color: #fff; }
+.cadenas .anse-fermee, .cadenas[aria-pressed="true"] .anse-ouverte { display: none; }
+.cadenas[aria-pressed="true"] .anse-fermee { display: inline; }
 .parcelle-champs input {
   width: 100%; height: 38px; padding: 0 10px;
   border: 1.3px solid var(--gris-clair); border-radius: 10px; background: var(--gris-champ);

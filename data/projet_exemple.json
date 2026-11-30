@@ -1,6 +1,6 @@
 {
   "nom": "Projet d'exemple (valeurs illustratives)",
-  "parcelle": { "largeur": 40, "profondeur": 25, "surface": 1000 },
+  "parcelle": { "blocage": "auto", "largeur": 40, "profondeur": 25 },
   "scenarios": [
     { "cle": "A", "nom": "Projet de base", "surface_parcelle": null },
     { "cle": "B", "nom": "Variante « best »", "surface_parcelle": null }

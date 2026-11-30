@@ -1,5 +1,6 @@
 "use strict";
 // CBSh — vue du ciel (0.9.2) : plan de la parcelle à l'échelle de ses dimensions (largeur × profondeur) et des surfaces saisies.
+// 0.9.3 : les dimensions sont déduites de la surface de la parcelle du scénario (dimensionsParcelle), elles ne sont plus saisies seules.
 // Calcul pur de la disposition + génération du SVG sous forme de texte (aucun accès au DOM : testable sous Node, `npm test`).
 //
 // Principe : l'aire de chaque surface est exactement proportionnelle à ses m² (disposition « treemap carré »). L'emplacement des
@@ -12,7 +13,7 @@
 // ================= Réglages (voir config.js) =================
 const { LANGUE, CAT_TOITURE, TOLERANCE_SURFACE, VUE_LARGEUR, VUE_MARGES, VUE_HAUTEUR_PLAN_MAX,
         ARBRE_M2, ARBRE_VOIRIE_M2, ARBUSTE_M2, ARBRES_MAX, ARBUSTES_MAX, ARBRE_RAYON_M, ARBUSTE_RAYON_M, ARBRE_RAYON_U, ARBUSTE_RAYON_U,
-        ACROTERE_M, ACROTERE_U, ETIQ_VUE_MIN_U, M2_VUE_MIN_U } = globalThis.CBShConfig;
+        ACROTERE_M, ACROTERE_U, ETIQ_VUE_MIN_U, M2_VUE_MIN_U, NOMBRE_OR, PARCELLE_PAS_M } = globalThis.CBShConfig;
 
 const CAT_VOIRIE = "voi";                           // clé de la catégorie « voiries » dans nomenclature.json
 const JET = "#2a3439";                              // trait « ligne claire » (palette du projet)
@@ -125,6 +126,25 @@ function repartir(k, x, y, w, h, decalage = 0) {
     points.push([x + w * (0.1 + 0.8 * fx), y + h * (0.1 + 0.8 * fy)]);
   }
   return points;
+}
+
+// ================= Dimensions de la parcelle (0.9.3) =================
+/**
+ * Dimensions de la parcelle déduites de sa surface (celle du CBSh : forcée, sinon Σ des surfaces) : largeur × profondeur = surface.
+ *  - « auto » : rectangle d'or, largeur = √(surface × φ) arrondie à PARCELLE_PAS_M (au moins PARCELLE_PAS_M), profondeur = surface / largeur ;
+ *  - « largeur » ou « profondeur » : cette dimension est figée (valeur de `parcelle`), l'autre vaut surface / dimension figée.
+ * Une dimension figée absente ou ≤ 0 fait revenir au mode auto.
+ * @param {number} surface  surface de la parcelle (m²)
+ * @param {{blocage?:string, largeur?:number, profondeur?:number}} parcelle  réglage du projet
+ * @returns {?{largeur:number, profondeur:number, blocage:string}}  null si la surface n'est pas > 0
+ */
+function dimensionsParcelle(surface, parcelle) {
+  if (!(surface > 0)) return null;
+  const blocage = parcelle?.blocage;
+  if (blocage === "largeur" && parcelle.largeur > 0) return { largeur: parcelle.largeur, profondeur: surface / parcelle.largeur, blocage };
+  if (blocage === "profondeur" && parcelle.profondeur > 0) return { largeur: surface / parcelle.profondeur, profondeur: parcelle.profondeur, blocage };
+  const largeur = Math.max(PARCELLE_PAS_M, Math.round(Math.sqrt(surface * NOMBRE_OR) / PARCELLE_PAS_M) * PARCELLE_PAS_M);
+  return { largeur, profondeur: surface / largeur, blocage: "auto" };
 }
 
 // ================= Plan (calcul pur, en mètres) =================
@@ -293,5 +313,5 @@ function construireVue(lignes, typologies, scenario, parcelle) {
   return { svg, largeur: VUE_LARGEUR, hauteur, echelle: s, plan, vide: plan.cellules.length === 0 };
 }
 
-globalThis.CBShVueCiel = Object.freeze({ calculerPlan, construireVue, compterVegetation, repartir, disposer, styleTypologie });
+globalThis.CBShVueCiel = Object.freeze({ dimensionsParcelle, calculerPlan, construireVue, compterVegetation, repartir, disposer, styleTypologie });
 })();

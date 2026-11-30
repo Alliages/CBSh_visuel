@@ -8,7 +8,7 @@
 
 (function () {
 // ================= Réglages (voir config.js) =================
-const { TOLERANCE_SURFACE, SURFACE_MAX } = globalThis.CBShConfig;
+const { TOLERANCE_SURFACE, SURFACE_MAX, BLOCAGES_PARCELLE, DIMENSION_MAX } = globalThis.CBShConfig;
 
 // ================= Nomenclature =================
 /** Index des typologies par identifiant. */
@@ -101,9 +101,10 @@ function verifierDonnees(nomenclature, projet, zonesDonnees = null) {
   }
   const typologies = indexerTypologies(nomenclature);
   const { parcelle, scenarios, lignes } = projet;
-  if (Math.abs(parcelle.largeur * parcelle.profondeur - parcelle.surface) > TOLERANCE_SURFACE) {
-    erreurs.push(`Parcelle : ${parcelle.largeur} × ${parcelle.profondeur} ≠ ${parcelle.surface} m²`);
-  }
+  // Parcelle (0.9.3) : seules la dimension figée et sa valeur sont enregistrées ; la surface vient des scénarios (forcée, sinon Σ)
+  const blocage = parcelle.blocage ?? "auto";
+  if (!BLOCAGES_PARCELLE.includes(blocage)) erreurs.push(`Parcelle : dimension figée inconnue (${blocage})`);
+  else if (blocage !== "auto" && !(parcelle[blocage] > 0 && parcelle[blocage] <= DIMENSION_MAX)) erreurs.push(`Parcelle : ${blocage} figée invalide (${parcelle[blocage]})`);
   const numeros = new Set();
   for (const l of lignes) {
     if (numeros.has(l.n)) erreurs.push(`Ligne ${l.n} : numéro en double`);

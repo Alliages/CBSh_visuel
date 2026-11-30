@@ -49,7 +49,8 @@ test("projet d'exemple : parcelle non forcée (null) pour A et B", () => {
   assert.equal(forcee("A"), null);
   assert.equal(forcee("B"), null);
   assert.deepEqual(projet.scenarios.map((s) => s.nom), ["Projet de base", "Variante « best »"]);
-  assert.equal(projet.parcelle.surface, 1000);               // surface de la parcelle (donnée de référence, non utilisée comme dénominateur)
+  assert.equal(projet.parcelle.blocage, "auto");             // 0.9.3 : dimensions déduites de la surface (aucune « surface » enregistrée)
+  assert.equal(projet.parcelle.surface, undefined);
 });
 
 test("projet d'exemple : scénario A (base, valeurs par défaut, CBSh 198,7 / 966 = 0,2057)", () => {

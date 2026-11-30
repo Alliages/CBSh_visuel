@@ -8,7 +8,7 @@
 (function () {
 // ================= Réglages (voir config.js) =================
 const { CLE_STOCKAGE, FORMAT, VERSION_FORMAT, CLES_SCENARIOS, NOM_SCENARIO_MAX, TEXTE_MAX, ZONE_ID_MAX, LIGNES_MAX, TAILLE_FICHIER_MAX,
-        SEPARATEUR_CSV, DECIMALES_M2, DECIMALES_CBSH } = globalThis.CBShConfig;
+        SEPARATEUR_CSV, DECIMALES_M2, DECIMALES_CBSH, BLOCAGES_PARCELLE, DIMENSION_MAX } = globalThis.CBShConfig;
 
 const { verifierDonnees, zoneDeLigne, SURFACE_MAX } = globalThis.CBShCalcul;
 
@@ -40,8 +40,18 @@ function validerProjet(brut, nomenclature, zonesDonnees) {
   if (!brut || typeof brut !== "object" || Array.isArray(brut)) return { projet: null, erreurs: ["Le fichier ne contient pas un projet CBSh."] };
   const { parcelle, scenarios, facade_vegetalisee: facade, lignes } = brut;
 
-  if (!parcelle || ![parcelle.largeur, parcelle.profondeur, parcelle.surface].every(estNombre)) erreurs.push("Parcelle : largeur, profondeur et surface attendues.");
-  else if (!(parcelle.largeur > 0 && parcelle.profondeur > 0)) erreurs.push("Parcelle : largeur et profondeur doivent être supérieures à 0 (le plan est dessiné à cette échelle).");
+  // Parcelle (0.9.3) : dimension figée (« auto » si absente, cas des fichiers d'avant 0.9.3) et valeurs des dimensions ;
+  // l'ancienne « surface » est ignorée (la surface vient des scénarios : forcée, sinon Σ des surfaces).
+  const blocage = parcelle?.blocage ?? "auto";
+  if (!parcelle || typeof parcelle !== "object" || Array.isArray(parcelle)) erreurs.push("Parcelle : réglage attendu.");
+  else {
+    if (!BLOCAGES_PARCELLE.includes(blocage)) erreurs.push(`Parcelle : dimension figée inconnue (${String(blocage).slice(0, 20)}).`);
+    for (const d of ["largeur", "profondeur"]) {
+      const v = parcelle[d];
+      if (v != null && !(estNombre(v) && v > 0 && v <= DIMENSION_MAX)) erreurs.push(`Parcelle : ${d} invalide (nombre supérieur à 0 et d'au plus ${DIMENSION_MAX} m).`);
+    }
+    if (blocage !== "auto" && parcelle[blocage] == null) erreurs.push(`Parcelle : valeur de la ${blocage} figée manquante.`);
+  }
   if (!Array.isArray(scenarios) || scenarios.length !== CLES_SCENARIOS.length || !CLES_SCENARIOS.every((c, i) => scenarios[i]?.cle === c)) {
     erreurs.push(`Scénarios : ${CLES_SCENARIOS.join(" et ")} attendus, dans cet ordre.`);
   }
@@ -58,7 +68,7 @@ function validerProjet(brut, nomenclature, zonesDonnees) {
 
   const propre = {
     nom: texteCourt(brut.nom ?? "", TEXTE_MAX),
-    parcelle: { largeur: parcelle.largeur, profondeur: parcelle.profondeur, surface: parcelle.surface },
+    parcelle: { blocage, largeur: parcelle.largeur ?? null, profondeur: parcelle.profondeur ?? null },
     scenarios: scenarios.map((s) => ({
       cle: s.cle,
       nom: texteCourt(s.nom ?? "", NOM_SCENARIO_MAX) || `Scénario ${s.cle}`,

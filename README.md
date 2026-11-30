@@ -2,7 +2,7 @@
 
 <img src="assets/logo/logo.svg" alt="Logo" width="120">
 
-[![Version](https://img.shields.io/badge/version-0.9.2%20(test)-af1d29.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.3%20(test)-af1d29.svg)](CHANGELOG.md)
 [![Licence](https://img.shields.io/github/license/Alliages/CBSh_visuel.svg)](LICENSE)
 [![Dépendances](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](index.html)
 [![Tout en local](https://img.shields.io/badge/traitement-100%25%20local-brightgreen.svg)](#partie-1--pour-les-utilisateurs)
@@ -12,7 +12,7 @@
 
 **Calcul et comparaison du CBSh (coefficient de biotope surfacique harmonisé) pour deux scénarios d'un même projet.**
 
-**Version 0.9.2 : version test.** Les valeurs affichées au démarrage sont des données d'exemple. Retours bienvenus avant la première version annoncée (1.0).
+**Version 0.9.3 : version test.** Les valeurs affichées au démarrage sont des données d'exemple. Retours bienvenus avant la première version annoncée (1.0).
 
 [Utiliser l'outil](https://alliages.github.io/CBSh_visuel/) · [Partie 1 — Utilisateurs](#partie-1--pour-les-utilisateurs) · [Partie 2 — Développeurs](#partie-2--pour-les-développeurs) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 

@@ -52,6 +52,12 @@ const VUE_LARGEUR = 800;                           // u : largeur du viewBox
 const VUE_MARGES = { gauche: 16, droite: 44, haut: 50, bas: 36 };    // u : cotes, couronnes d'arbres qui dépassent du plan
 const VUE_HAUTEUR_PLAN_MAX = 420;                  // u : hauteur maximale du plan (parcelle étroite et profonde)
 const DIMENSION_MAX = 10000;                       // m : largeur ou profondeur maximale saisissable
+// Dimensions de la parcelle (0.9.3) : déduites de la surface de la parcelle du scénario affiché (forcée, sinon Σ des surfaces).
+// Mode auto : rectangle d'or, largeur = √(surface × φ) arrondie au pas, profondeur = surface / largeur (l'aire reste exacte).
+// Une dimension peut être figée (cadenas) : l'autre vaut surface / dimension figée.
+const NOMBRE_OR = (1 + Math.sqrt(5)) / 2;          // φ ≈ 1,618 : rapport largeur / profondeur en mode auto
+const PARCELLE_PAS_M = 5;                          // m : arrondi de la largeur en mode auto (et largeur minimale)
+const BLOCAGES_PARCELLE = ["auto", "largeur", "profondeur"];   // dimension figée : aucune (auto), largeur ou profondeur
 const ARBRE_M2 = 50;                               // 1 arbre pour 50 m² d'une surface dont la strate arborée est cochée
 const ARBRE_VOIRIE_M2 = 40;                        // voirie « avec arbres » : plus de 2 arbres / 100 m² (ici 2,5)
 const ARBUSTE_M2 = 40;                             // 1 massif d'arbustes pour 40 m² (strate arbustive cochée)
@@ -96,7 +102,12 @@ const TEXTES = {
   importIllisible: "Import impossible : le fichier n'a pas pu être lu.",
   importRefuse: (motifs) => `Import refusé : ${motifs}`,
   importAutres: (n) => ` (+ ${n} autres)`,
-  parcelleInvalide: (max) => `Dimensions invalides : deux nombres supérieurs à 0 et d'au plus ${max} m.`,
+  parcelleInvalide: (max) => `Dimension invalide : un nombre supérieur à 0 et d'au plus ${max} m.`,
+  parcelleSurface: (cle, surface, forcee) => `Surface du scénario ${cle} : ${surface} m² (${forcee ? "forcée" : "Σ des surfaces"}).`,
+  parcelleSansSurface: (cle) => `Scénario ${cle} : aucune surface saisie, dimensions non calculées.`,
+  parcelleMode: { auto: "Auto (nombre d'or) : largeur ≈ √(surface × 1,618) arrondie à 5 m, profondeur = surface / largeur. Saisir une dimension la fige.",
+                  largeur: "Largeur figée : profondeur = surface / largeur. Rouvrir le cadenas pour revenir au nombre d'or.",
+                  profondeur: "Profondeur figée : largeur = surface / profondeur. Rouvrir le cadenas pour revenir au nombre d'or." },
   planDepasse: (somme, parcelle) => `La somme des surfaces (${somme} m²) dépasse la parcelle (${parcelle} m²) : le plan est réduit à l'échelle.`,
   sousPlan: { axo: "Isométrie à l'échelle · coupe du sol par type de surface",
               ciel: "Plan à l'échelle de la parcelle · surfaces proportionnelles, localisation non représentative" },
@@ -114,7 +125,7 @@ globalThis.CBShConfig = Object.freeze({
   PLAN_LARGEUR, PLAN_HAUTEUR, PLAN_X_AXO, PLAN_LARGEUR_AXO, ETIQ_LARGEUR, ETIQ_HAUTEUR, ETIQ_ECART_AXO, ETIQ_MAX_PAR_COTE,
   ETIQ_PAS_MAX, ETIQ_COUDE_DANS_AXO, ETIQ_DECALAGE_REPERE, ETIQ_RAYON_REPERE, ETIQ_PASSES_MAX,
   AIDE_SEUIL_SECTION,
-  VUE_LARGEUR, VUE_MARGES, VUE_HAUTEUR_PLAN_MAX, DIMENSION_MAX, ARBRE_M2, ARBRE_VOIRIE_M2, ARBUSTE_M2, ARBRES_MAX, ARBUSTES_MAX,
+  VUE_LARGEUR, VUE_MARGES, VUE_HAUTEUR_PLAN_MAX, DIMENSION_MAX, NOMBRE_OR, PARCELLE_PAS_M, BLOCAGES_PARCELLE, ARBRE_M2, ARBRE_VOIRIE_M2, ARBUSTE_M2, ARBRES_MAX, ARBUSTES_MAX,
   ARBRE_RAYON_M, ARBUSTE_RAYON_M, ARBRE_RAYON_U, ARBUSTE_RAYON_U, ACROTERE_M, ACROTERE_U, ETIQ_VUE_MIN_U, M2_VUE_MIN_U,
   CLE_STOCKAGE, FORMAT, VERSION_FORMAT, DELAI_SAUVEGARDE_MS, DELAI_CONFIRMATION_MS, ERREURS_AFFICHEES,
   TEXTE_MAX, ZONE_ID_MAX, LIGNES_MAX, TAILLE_FICHIER_MAX, SEPARATEUR_CSV, DECIMALES_M2, DECIMALES_CBSH,

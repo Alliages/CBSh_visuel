@@ -1,7 +1,7 @@
-// CBSh visuel — interface (0.9.2) : onglets, chargement des données, rendu, saisie des surfaces du scénario actif (A ou B),
+// CBSh visuel — interface (0.9.3) : onglets, chargement des données, rendu, saisie des surfaces du scénario actif (A ou B),
 // bascule par les cartes de résultat, noms de scénarios modifiables, étiquettes cliquables de toutes les lignes (colonnes à gauche
 // et à droite de l'illustration), zones à 0 m² grisées, popup de zone sur 2 colonnes, suppression des lignes vides, aide,
-// sauvegarde locale, export / import JSON et export CSV, vue du ciel à l'échelle de la parcelle (dimensions dans la pastille « Parcelle »).
+// sauvegarde locale, export / import JSON et export CSV, vue du ciel à l'échelle de la parcelle (dimensions déduites de la surface du scénario affiché, pastille « Parcelle »).
 // Le calcul est dans calcul.js, la validation et le CSV dans projet_io.js, la disposition et le dessin de la vue du ciel dans vue_ciel.js.
 "use strict";
 // Dépend de calcul.js (chargé avant, expose CBShCalcul).
@@ -9,7 +9,7 @@ const { indexerTypologies, calculerScenario, ecartScenarios, strateValide, verif
 // Dépend aussi de projet_io.js (chargé avant, expose CBShProjet).
 const { serialiser, lireSauvegarde, validerProjet, lireFichierProjet, genererCsv, nomFichier } = CBShProjet;
 // Dépend aussi de vue_ciel.js (chargé avant, expose CBShVueCiel).
-const { construireVue } = CBShVueCiel;
+const { construireVue, dimensionsParcelle } = CBShVueCiel;
 
 // ================= Réglages =================
 // Les valeurs modifiables (chemins, seuils, dimensions du plan, textes d'état) sont dans config.js.
@@ -55,6 +55,7 @@ let vueActive = "axo";          // affichage du plan de l'Accueil : "axo" (axono
 let cleGrisage = null;         // zones actuellement grisées (clé) : le calque n'est refait que si elle change
 let declencheur = null;        // étiquette (ou surface de la vue du ciel) qui a ouvert la popup (redessinée à la validation : le focus lui est rendu par son n° de ligne)
 let brouillon = null;          // saisie en cours dans la popup : { zone, categorie, lignes: [lignes brouillon] } (rien n'est appliqué avant « Valider »)
+let afficherMenuParcelle = null;  // met à jour le menu « Parcelle » s'il est ouvert (fonction définie par initialiserParcelle, 0.9.3)
 
 // Éléments de la page (le script est chargé en fin de <body> : ils existent déjà)
 const boutons = ONGLETS.map((id) => document.getElementById(`onglet-${id}`));
@@ -501,6 +502,7 @@ function recalculer() {
   majGain();
   majGrisage();
   rendreEtiquettes();
+  majParcelle();                                           // dimensions déduites de la surface du scénario affiché (0.9.3)
   rendreVueCiel();
   majMosaique();
   majTableau();
@@ -513,17 +515,17 @@ function rendreVueCiel() {
   if (vueActive !== "ciel") return;
   const svg = document.getElementById("vue-ciel");
   const message = document.getElementById("vc-message");
-  const { largeur, profondeur } = projet.parcelle;
+  const dims = dimensionsActives();                             // null : aucune surface (parcelle = Σ = 0)
   let texte = "";
-  if (largeur > 0 && profondeur > 0) {
-    const vue = construireVue(projet.lignes, typologies, scenarioActif, projet.parcelle);
+  if (dims) {
+    const vue = construireVue(projet.lignes, typologies, scenarioActif, dims);
     svg.setAttribute("viewBox", `0 0 ${vue.largeur} ${vue.hauteur.toFixed(1)}`);
     svg.innerHTML = vue.svg;
     if (vue.vide) texte = TEXTES.planVide;
-    else if (vue.plan.depasse) texte = TEXTES.planDepasse(entier(vue.plan.somme), entier(vue.plan.aire));
+    else if (vue.plan.depasse) texte = TEXTES.planDepasse(entier(vue.plan.somme), entier(vue.plan.aire));   // parcelle forcée < Σ
   } else {
     svg.innerHTML = "";
-    texte = TEXTES.parcelleInvalide(entier(DIMENSION_MAX));
+    texte = TEXTES.planVide;
   }
   message.hidden = texte === "";
   message.textContent = texte;
@@ -580,56 +582,97 @@ function initialiserVue() {
   });
 }
 
-/** Pastille « Parcelle L × P m » de l'en-tête : texte à jour avec les dimensions du projet. */
-function majPastilleParcelle() {
-  const dim = (x) => espaceInsecable(nf1.format(x));
-  document.getElementById("texte-parcelle").textContent = `${dim(projet.parcelle.largeur)} × ${dim(projet.parcelle.profondeur)}${NBSP}m`;
+/** Dimensions de la parcelle du scénario affiché (0.9.3) : déduites de sa surface (forcée, sinon Σ des surfaces) et de la
+ *  dimension figée du projet ; null si la surface est nulle. Voir dimensionsParcelle (vue_ciel.js). */
+function dimensionsActives() {
+  return dimensionsParcelle(resultats[scenarioActif]?.surfaceParcelle ?? 0, projet.parcelle);
 }
 
-/** Menu de la pastille : largeur et profondeur (m). Chaque frappe valide est appliquée tout de suite (surface = largeur × profondeur,
- *  arrondie au centième) ; une saisie invalide est signalée et ne change rien. La fermeture du menu remet les champs aux valeurs retenues. */
+/** Pastille « Parcelle L × P m » de l'en-tête (dimensions du scénario affiché) et, si son menu est ouvert, ses champs. */
+function majParcelle() {
+  const dims = dimensionsActives();
+  const dim = (x) => espaceInsecable(nf1.format(x));
+  document.getElementById("texte-parcelle").textContent = dims ? `${dim(dims.largeur)} × ${dim(dims.profondeur)}${NBSP}m` : "—";
+  afficherMenuParcelle?.();
+}
+
+/** Menu de la pastille (0.9.3) : la surface est celle du scénario affiché ; largeur × profondeur = surface.
+ *  Mode auto (aucun cadenas) : rectangle d'or. Saisir une dimension la fige (cadenas fermé), l'autre est calculée et passe en
+ *  lecture seule ; un clic sur un cadenas fige la dimension (valeur affichée) ou la libère (retour au mode auto).
+ *  Une saisie invalide est signalée et ne change rien ; la fermeture du menu remet les champs aux valeurs retenues. */
 function initialiserParcelle() {
   const bouton = document.getElementById("bouton-parcelle");
   const panneau = document.getElementById("menu-parcelle");
   const champs = { largeur: document.getElementById("champ-largeur"), profondeur: document.getElementById("champ-profondeur") };
+  const cadenas = Object.fromEntries([...panneau.querySelectorAll(".cadenas")].map((b) => [b.dataset.blocage, b]));
+  const surface = document.getElementById("parcelle-surface");
   const message = document.getElementById("parcelle-message");
   const valide = (v) => Number.isFinite(v) && v > 0 && v <= DIMENSION_MAX;
-  const textesSurface = () => `Surface : ${entier(projet.parcelle.surface)}${NBSP}m².`;
+  const arrondi1 = (x) => Math.round(x * 10) / 10;
 
-  const afficherValeurs = () => {
-    for (const [cle, champ] of Object.entries(champs)) { champ.value = projet.parcelle[cle]; champ.setAttribute("aria-invalid", "false"); }
-    delete message.dataset.erreur;
-    message.textContent = textesSurface();
+  /** Affiche les valeurs retenues ; le champ `sauf` (en cours de frappe) garde son texte. */
+  const afficher = (sauf = null) => {
+    const dims = dimensionsActives();
+    const blocage = dims?.blocage ?? projet.parcelle.blocage ?? "auto";
+    const res = resultats[scenarioActif];
+    surface.textContent = dims ? TEXTES.parcelleSurface(scenarioActif, entier(res.surfaceParcelle), res.forcee) : TEXTES.parcelleSansSurface(scenarioActif);
+    for (const [cle, champ] of Object.entries(champs)) {
+      if (champ !== sauf) { champ.value = dims ? arrondi1(dims[cle]) : ""; champ.setAttribute("aria-invalid", "false"); }
+      champ.readOnly = blocage !== "auto" && blocage !== cle;          // dimension calculée à partir de la dimension figée
+      const fige = blocage === cle;
+      cadenas[cle].setAttribute("aria-pressed", String(fige));
+      const action = `${fige ? "Libérer" : "Figer"} la ${cle}`;
+      cadenas[cle].setAttribute("aria-label", action);
+      cadenas[cle].title = action;
+    }
+    if (sauf === null || !("erreur" in message.dataset)) { delete message.dataset.erreur; message.textContent = TEXTES.parcelleMode[blocage]; }
   };
+  afficherMenuParcelle = () => { if (!panneau.hidden) afficher(panneau.contains(document.activeElement) ? document.activeElement : null); };
+
+  /** Applique un nouveau réglage de la parcelle (dimension figée et sa valeur) puis met à jour pastille, plan et sauvegarde. */
+  const appliquer = (blocage, valeur, sauf = null) => {
+    projet.parcelle = { ...projet.parcelle, blocage, ...(blocage !== "auto" ? { [blocage]: valeur } : {}) };
+    afficher(sauf);
+    majParcelle();
+    rendreVueCiel();
+    projetModifie();
+  };
+
   const ouvrir = (ouvert) => {
     panneau.hidden = !ouvert;
     bouton.setAttribute("aria-expanded", String(ouvert));
-    afficherValeurs();
-    if (ouvert) champs.largeur.focus();
+    afficher();
+    if (ouvert) (champs.largeur.readOnly ? champs.profondeur : champs.largeur).focus();
   };
-  const saisir = () => {
-    const largeur = champs.largeur.valueAsNumber, profondeur = champs.profondeur.valueAsNumber;
-    champs.largeur.setAttribute("aria-invalid", String(!valide(largeur)));
-    champs.profondeur.setAttribute("aria-invalid", String(!valide(profondeur)));
-    if (!valide(largeur) || !valide(profondeur)) {
+  const saisir = (cle) => {
+    const champ = champs[cle];
+    if (champ.readOnly) return;
+    const v = champ.valueAsNumber;
+    champ.setAttribute("aria-invalid", String(!valide(v)));
+    if (!valide(v)) {
       message.dataset.erreur = "";
       message.textContent = TEXTES.parcelleInvalide(entier(DIMENSION_MAX));
       return;
     }
     delete message.dataset.erreur;
-    projet.parcelle = { largeur, profondeur, surface: Math.round(largeur * profondeur * 100) / 100 };
-    message.textContent = textesSurface();
-    majPastilleParcelle();
-    rendreVueCiel();
-    projetModifie();
+    appliquer(cle, v, champ);                                      // saisir une dimension la fige
+  };
+  const basculerCadenas = (cle) => {
+    if (projet.parcelle.blocage === cle) { appliquer("auto"); return; }      // libérer : retour au nombre d'or
+    const dims = dimensionsActives();
+    const valeur = dims ? dims[cle] : projet.parcelle[cle];        // figer la valeur affichée (exacte : le plan ne bouge pas)
+    if (!valide(valeur)) return;
+    appliquer(cle, valeur);
   };
 
   bouton.addEventListener("click", () => ouvrir(panneau.hidden));
-  for (const champ of Object.values(champs)) champ.addEventListener("input", saisir);
+  for (const cle of Object.keys(champs)) {
+    champs[cle].addEventListener("input", () => saisir(cle));
+    cadenas[cle].addEventListener("click", () => basculerCadenas(cle));
+  }
   document.addEventListener("click", (e) => { if (!panneau.hidden && !e.target.closest(".menu-parcelle")) ouvrir(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panneau.hidden) { ouvrir(false); bouton.focus(); } });
   panneau.addEventListener("focusout", (e) => { if (e.relatedTarget && !e.relatedTarget.closest(".menu-parcelle")) ouvrir(false); });
-  majPastilleParcelle();
 }
 
 // ================= Bascule de scénario =================
