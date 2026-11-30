@@ -179,8 +179,11 @@ main:focus { outline: none; }
 .carte { background: var(--carte); border-radius: var(--rayon-carte); box-shadow: var(--ombre); }
 .carte--actif { box-shadow: var(--ombre), 0 0 0 var(--trait-actif) var(--jet); }
 /* Scénario non actif (0.9.4) : le texte garde son contraste ; seules les marques de couleur sont désaturées, et estompées quand elles ne portent pas de texte */
-.inactif :is(.cat-remplissage, .pastille-cat, .eco-remplissage, .lettre--l) { opacity: var(--opacite-inactif); filter: saturate(var(--saturation-inactif)); }
+.inactif :is(.cat-remplissage, .pastille-cat, .eco-remplissage) { opacity: var(--opacite-inactif); filter: saturate(var(--saturation-inactif)); }
 .inactif .barre-surf { filter: saturate(var(--saturation-inactif)); }
+/* Lettre A / B d'un scénario non actif (carte, sélecteur) : gris plein au lieu d'une opacité, texte ≥ 4,5:1 (0.9.5) */
+:is(.inactif .lettre--l, .seg:not(.actif) .lettre) { border-color: var(--gris); color: var(--gris); }
+:is(.inactif .lettre--l, .seg:not(.actif) .lettre).lettre-b { background: var(--gris); color: #fff; }
 
 /* Cartes de chiffres clés : un bouton transparent les recouvre (clic = bascule de scénario, 0.8.13) */
 .carte--bascule { position: relative; transition: opacity .15s, box-shadow .15s, background-color .25s; }
@@ -220,11 +223,11 @@ main:focus { outline: none; }
 
 .scen-tete { display: flex; align-items: center; gap: 12px; }
 .scen-tete > div { min-width: 0; }                  /* nom long (40 caractères) : coupé par « … » dans la carte (0.9.4) */
-.scen-nom { font-size: 18px; font-weight: 600; line-height: 1.2; }
+.scen-nom { font-size: 18px; font-weight: 600; line-height: 1.35; }
 .scen-sous { font-size: 13px; color: var(--gris); }
 /* Nom du scénario modifiable sur place : bouton au-dessus du bouton de bascule de la carte (z-index), crayon au survol / focus */
 .nom-edit {
-  position: relative; z-index: 3; display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  position: relative; z-index: 3; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px;   /* cible de 24 px au-dessus du bouton de bascule (18 px avant 0.9.5) */
   margin: 0; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: text;
 }
 .nom-texte { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -332,7 +335,6 @@ main:focus { outline: none; }
 .seg:not(.actif):hover { background: color-mix(in srgb, var(--jet) 8%, transparent); color: var(--jet); }
 .seg:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .seg.actif { background: var(--jet); color: #fff; font-weight: 600; cursor: default; }
-.seg:not(.actif) .lettre { opacity: .6; }
 .seg.actif .lettre-b { border-color: #fff; }
 
 /* Scène : colonne d'étiquettes à gauche et à droite, axonométrie au centre ; tout est dimensionné en --u (1 px de conception) */
@@ -379,11 +381,15 @@ main:focus { outline: none; }
   background: #fff;
   border: 1.4px solid var(--jet); border-radius: calc(var(--u) * 12);
   overflow: hidden;
-  transition: box-shadow .12s, opacity .12s;
+  transition: box-shadow .12s;
 }
-.etiq--zero { opacity: .5; }                              /* ligne sans surface dans le scénario actif */
-/* Survol / focus d'une étiquette, ou survol de sa zone dans l'illustration : liseré doré, pleine lisibilité */
-.etiq:hover, .etiq:focus-visible, .etiq--survol { opacity: 1; box-shadow: 0 0 0 2.5px var(--or); }
+/* Ligne sans surface dans le scénario actif (0.9.5) : bordure pointillée, fond gris, marques de couleur éteintes ;
+   le texte reste plein (opacité .5 avant : nom à ≈ 3:1, calcul à ≈ 2,2:1 sur un bouton actif) */
+.etiq--zero { border-style: dashed; background: var(--gris-champ); }
+.etiq--zero::before { opacity: var(--opacite-inactif); filter: saturate(var(--saturation-inactif)); }
+.etiq--zero .etiq-eco { background: var(--gris-clair); }
+/* Survol / focus d'une étiquette, ou survol de sa zone dans l'illustration : liseré doré */
+.etiq:hover, .etiq:focus-visible, .etiq--survol { box-shadow: 0 0 0 2.5px var(--or); }
 .etiq:focus-visible { outline: 2px solid var(--jet); outline-offset: 2px; }
 .etiq::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--u) * 8); background: var(--c); }
 /* 0.9.4 : le texte des étiquettes suit l'échelle de la scène sans descendre sous --texte-min (9 px à 1 280 px avant) */
@@ -430,9 +436,9 @@ main:focus { outline: none; }
   background: radial-gradient(circle at 3px 3px, rgb(42 52 57 / .45) 1px, transparent 1.3px) 0 0 / 6px 6px, #d3d6d7;
 }
 .seg-n {
-  flex: none; display: grid; place-items: center; width: 18px; height: 18px;
+  flex: none; display: grid; place-items: center; width: 20px; height: 20px;
   border: 1.3px solid var(--jet); border-radius: 50%; background: #fff;
-  font-size: 10px; font-weight: 700; line-height: 1;
+  font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;     /* 11 px, plancher des étiquettes (10 px avant 0.9.5) */
 }
 /* 0.9.4 : surface sur pastille blanche, lisible sur tous les blocs (2,8:1 sur fern et 3,8:1 sur le bâti hachuré avant) */
 .seg-m2 { padding: 1px 6px; border-radius: 9px; background: #fff; color: var(--jet); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -492,7 +498,16 @@ main:focus { outline: none; }
 .legende { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-left: 24px; color: var(--gris); font-size: 12px; font-weight: 500; }
 .leg { display: inline-flex; align-items: center; gap: 4px; }
 
-.tableau-defil { position: relative; overflow-x: auto; }
+.tableau-defil { position: relative; overflow-x: auto; --fondu: 32px; }
+/* Colonnes cachées à gauche ou à droite (0.9.5, classes posées par le JS) : le bord concerné s'efface en fondu */
+.tableau-defil.defil--droite { -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--fondu)); mask-image: linear-gradient(to left, transparent, #000 var(--fondu)); }
+.tableau-defil.defil--gauche { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fondu)); mask-image: linear-gradient(to right, transparent, #000 var(--fondu)); }
+.tableau-defil.defil--gauche.defil--droite {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fondu), #000 calc(100% - var(--fondu)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fondu), #000 calc(100% - var(--fondu)), transparent);
+}
+.indice-defil { flex-basis: 100%; margin: 0; font-size: 13px; font-weight: 500; color: var(--gris); }
+.indice-defil::after { content: " →"; }
 /* Message d'erreur d'un champ du tableau (0.9.4) : sous le champ, relié à lui par aria-describedby */
 .message-champ {
   position: absolute; z-index: 5; transform: translateX(-100%); width: max-content; max-width: 320px;
@@ -541,7 +556,7 @@ main:focus { outline: none; }
 .bandeau .nom-cat { font-size: 14px; font-weight: 700; }
 .bandeau .c-a-m2, .bandeau .c-b-m2 { font-size: 13px; font-weight: 600; color: var(--gris); }
 .bandeau .c-a-eco, .bandeau .c-b-eco { font-size: 14px; font-weight: 700; }
-.ligne { margin: 0 28px; padding: 0 16px; height: 50px; border-bottom: 1px solid var(--gris-clair); transition: background-color .12s, box-shadow .12s; }
+.ligne { margin: 0 28px; padding: 4px 16px; min-height: 50px; border-bottom: 1px solid var(--gris-clair); transition: background-color .12s, box-shadow .12s; }   /* 0.9.5 : hauteur minimale, la ligne grandit si la condition passe sur 2 ou 3 lignes (écran étroit) */
 /* Survol (souris) et focus (clavier) d'une ligne : fond céladon et trait doré à gauche */
 .ligne:hover, .ligne:focus-within { background: color-mix(in srgb, var(--celadon) 28%, transparent); box-shadow: inset 4px 0 0 var(--or); }
 .n {
@@ -549,11 +564,11 @@ main:focus { outline: none; }
   border: 1.3px solid var(--jet); border-radius: 50%; font-size: 11px; font-weight: 700; line-height: 1;
 }
 .nom { font-size: 15px; font-weight: 500; line-height: 1.2; }
-.cond { margin-top: 2px; font-size: 12px; color: var(--gris); line-height: 1.2; }
+.cond { margin-top: 2px; font-size: 12px; color: var(--gris); line-height: 1.4; }
 .c-coef { display: flex; align-items: center; gap: 8px; position: relative; font-size: 15px; }
 .c-coef b { font-weight: 700; }
 .defaut { position: absolute; right: calc(100% + 6px);      /* à gauche du coefficient : ne déborde pas sur la colonne A (cadre du scénario actif) */
-  padding: 2px 8px; border-radius: 9px; background: color-mix(in srgb, var(--or) 55%, transparent); font-size: 10px; font-weight: 600; }
+  padding: 2px 8px; border-radius: 9px; background: color-mix(in srgb, var(--or) 55%, transparent); font-size: 11px; font-weight: 600; }
 .c-coef { width: 36px; justify-content: center; }
 .strates { display: inline-flex; gap: 6px; }
 .picto { color: var(--fern); }
@@ -701,6 +716,7 @@ main:focus { outline: none; }
   .selecteur { width: 100%; }
   .mosa-ligne { grid-template-columns: 36px minmax(0, 1fr); }     /* 0.9.4 : minmax(0, …), la barre ne force plus la page à déborder */
   .mosa-total { display: none; }
+  .tableau-tete { padding: 0 16px 8px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; } }
 

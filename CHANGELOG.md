@@ -1,5 +1,18 @@
 # Changelog — Outil CBSh
 
+## 0.9.5 — corrections de l'audit impeccable (P1 à P3) et allègement de l'axo
+Contre-audit impeccable du 30/11/2026 sur la 0.9.4 (15/20 : 1 P1, 2 P2, 3 P3).
+- **Étiquettes à 0 m² (P1)** : le texte n'est plus estompé (opacité 0,5 : nom à ≈ 3:1, calcul à ≈ 2,2:1 sur un bouton actif). L'état vide passe par une bordure pointillée, un fond gris, une bande de couleur et une pastille éco éteintes ; texte mesuré à 11,6:1 (nom) et 5,2:1 (calcul).
+- **Lettres A / B d'un scénario non actif** (cartes, sélecteur du plan) : gris plein au lieu d'une opacité de 0,6 ; plus aucun texte estompé par `opacity`.
+- **Tableau sur écran étroit (P2)** : quand des colonnes sont cachées, le bord concerné s'efface en fondu (gauche, droite ou les deux, suivant le défilement) et la mention « Faites défiler le tableau vers la droite… » s'affiche ; marges latérales de l'en-tête du tableau réduites sous 900 px.
+- **axo.svg allégé (P2)** : 942 → 679 Ko (− 28 %), 109 → 104 Ko compressé (gzip), sans changer le rendu. Nouveau script `outils/optimiser_axo.py` (idempotent) : styles répétés regroupés dans des `<g>`, `opacity` converti en `fill-opacity` / `stroke-opacity` seulement quand c'est équivalent, « 659.0 » → « 659 ». Comparaison pixel par pixel dans le navigateur : écart de 9/255 au plus, sur 0,4 % des canaux (lissage des bords).
+- **Textes à 11 px au moins (P3)** : numéros de la mosaïque (pastille de 20 px) et pastille « défaut » du tableau (10 px avant).
+- **Renommage du scénario (P3)** : cible de 24 px de haut (18 px avant).
+- **Interlignage (P3)** : 1,4 pour les conditions des typologies (`.cond`), 1,35 pour le nom des scénarios. Les lignes du tableau ont une hauteur minimale de 50 px au lieu d'une hauteur fixe : une condition sur 2 ou 3 lignes ne déborde plus.
+- **Fichiers** : `css/style.css`, `index.html`, `js/app.js` (`initialiserDefilementTableau`), `assets/axo.svg`, `outils/optimiser_axo.py`.
+- **Tests** : 64 (2 nouveaux : pas d'opacité sur le texte des états vide et inactif, tailles ≥ 11 px, mention de défilement ; axo < 700 Ko sans opacité de groupe). Vérifié dans le navigateur à 1 280 et 390 px : aucun débordement de page ni de ligne, fondu et mention selon le défilement.
+- Le découpage de `app.js` passe en 0.9.6.
+
 ## 0.9.4 — corrections des audits d'interface (Web Interface Guidelines P1 à P3)
 Audits du 30/11/2026 (`.impeccable/audit/`, non versionné) : revue « Web Interface Guidelines » de Vercel (3 P1, 12 P2, 17 P3) et audit impeccable.
 - **Lisibilité (P1)** : surfaces de la mosaïque sur une pastille blanche (2,8:1 sur fern et 3,8:1 sur le bâti hachuré avant) ; texte des étiquettes du plan à 11 px au moins (9 px à 1 280 px avant) ; le sélecteur « Affichage » passe à la ligne et la mosaïque ne force plus la largeur de la page : plus de débordement horizontal à 390 px (607 px de large avant), sur les trois onglets.

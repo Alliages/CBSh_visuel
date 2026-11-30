@@ -1,4 +1,4 @@
-// CBSh visuel — interface (0.9.4) : onglets, chargement des données, rendu, saisie des surfaces du scénario actif (A ou B),
+// CBSh visuel — interface (0.9.5) : onglets, chargement des données, rendu, saisie des surfaces du scénario actif (A ou B),
 // bascule par les cartes de résultat, noms de scénarios modifiables, étiquettes cliquables de toutes les lignes (colonnes à gauche
 // et à droite de l'illustration), zones à 0 m² grisées, popup de zone sur 2 colonnes, suppression des lignes vides, aide,
 // sauvegarde locale, export / import JSON et export CSV, vue du ciel à l'échelle de la parcelle (dimensions déduites de la surface du scénario affiché, pastille « Parcelle »).
@@ -801,6 +801,20 @@ function signalerChamp(champ, texte) {
   message.style.top = `${c.bottom - r.top + 6}px`;
 }
 
+/** Tableau plus large que son cadre (écran étroit) : fondu sur le bord qui cache des colonnes et mention « Faites défiler » (0.9.5). */
+function initialiserDefilementTableau() {
+  const cadre = document.querySelector(".tableau-defil");
+  const indice = document.getElementById("indice-defil");
+  const mettreAJour = () => {
+    const reste = cadre.scrollWidth - cadre.clientWidth;
+    cadre.classList.toggle("defil--gauche", cadre.scrollLeft > 1);
+    cadre.classList.toggle("defil--droite", cadre.scrollLeft < reste - 1);
+    indice.hidden = reste <= 1;
+  };
+  cadre.addEventListener("scroll", mettreAJour, { passive: true });
+  new ResizeObserver(mettreAJour).observe(cadre);          // aussi à l'ouverture de l'onglet Saisie (cadre masqué au chargement)
+}
+
 function initialiserSaisie() {
   const champParcelle = document.getElementById("champ-parcelle");
   champParcelle.addEventListener("input", () => {
@@ -1506,6 +1520,7 @@ async function demarrer() {
   rendreStructure();
   rendreZones();
   initialiserSaisie();
+  initialiserDefilementTableau();
   initialiserPopup();
   initialiserBascule();
   initialiserRenommage();

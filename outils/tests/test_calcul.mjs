@@ -530,3 +530,25 @@ test("confirmations et erreurs de saisie : textes présents, à la 2e personne",
   assert.match(TEXTES.surfaceInvalide(7), /^Ligne 7 :/);
   assert.match(lireFichierProjet("{pas du json", nomenclature, zones).erreurs[0], /Exporter le projet/);
 });
+
+// ================= 0.9.5 : corrections de l'audit impeccable du 30/11/2026 =================
+test("état « 0 m² » et scénario inactif sans opacité sur le texte, textes ≥ 11 px, indice de défilement du tableau", () => {
+  const css = readFileSync(new URL("../../css/style.css", import.meta.url), "utf-8");
+  const regle = (selecteur) => css.split("\n").find((l) => l.startsWith(`${selecteur} {`)) ?? "";   // règle sur une ligne
+  assert.ok(regle(".etiq--zero"), "règle .etiq--zero absente");
+  assert.doesNotMatch(regle(".etiq--zero"), /opacity/, "le texte d'une étiquette à 0 m² ne doit pas être estompé");
+  assert.doesNotMatch(css, /\.seg:not\(\.actif\) \.lettre \{[^}]*opacity/);
+  assert.doesNotMatch(css, /\.inactif :is\([^)]*\.lettre--l[^)]*\) \{[^}]*opacity/);
+  const tailleSegN = Number(css.match(/^\.seg-n \{[^}]*font-size: (\d+)px/m)?.[1]);
+  const tailleDefaut = Number(css.match(/^\.defaut \{[^}]*font-size: (\d+)px/m)?.[1]);
+  assert.ok(tailleSegN >= 11, `.seg-n : ${tailleSegN} px`);
+  assert.ok(tailleDefaut >= 11, `.defaut : ${tailleDefaut} px`);
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf-8");
+  assert.match(html, /<p class="indice-defil" id="indice-defil" hidden>Faites défiler/);
+});
+
+test("axo.svg allégé (outils/optimiser_axo.py) : moins de 700 Ko, aucune opacité de groupe", () => {
+  const svg = readFileSync(new URL("../../assets/axo.svg", import.meta.url), "utf-8");
+  assert.ok(Buffer.byteLength(svg) < 700_000, `${Buffer.byteLength(svg)} octets`);
+  assert.doesNotMatch(svg, /<g [^>]*\sopacity=/, "opacité de groupe ≠ opacité par élément quand les formes se chevauchent");
+});
