@@ -1,5 +1,14 @@
 # Changelog — Outil CBSh
 
+## 0.9.8 — retouches de l'axonométrie
+Corrections de l'illustration demandées en relecture (1er décembre 2026). Aucun changement de code ni de données.
+- **Sol sous l'acrotère** : la terrasse bois du plot et l'allée bois de la barre sont désormais dessinées avant les murs et les rebords de l'acrotère, qui les recouvrent (le sol passait au-dessus).
+- **Garde-corps du plot** : retour sur l'acrotère gauche, de l'angle gauche jusqu'à la barre ; le poteau d'angle et le début de la lisse avant passent sur l'acrotère (décalage de 2 px).
+- **Portes** : la porte du plot et la porte de la cour (barre) descendent jusqu'au sol (+ 0,25 m) ; les fenêtres gardent leur allège.
+- **Balcons** : store dépassant sous un balcon supprimé ; 33 lianes vertes pendantes devant les balcons supprimées.
+- **Fichiers** : `assets/axo.svg` (675 Ko), `VERSION`, `README.md`, `index.html` (pied de page), `ROADMAP.md`, `CHANGELOG.md`.
+- **Tests** : 77, inchangés (tous passent).
+
 ## 0.9.6 — audit du code : découpage de app.js, sécurité, performances et lisibilité
 Audit du dépôt du 30/11/2026 (sécurité, simplicité, rapidité, efficacité, lisibilité), 26 points traités. Aucun changement visible, sauf la correction de l'espace insécable.
 - **Découpage de `app.js`** (1 539 lignes) : trois modules purs testés sous Node, `formats.js` (nombres en français, signe, échappement, communs avec la vue du ciel), `etiquettes.js` (disposition des étiquettes du plan) et `saisie.js` (classes de toiture, strates, lecture des nombres) ; quatre scripts d'interface, `etat.js` (état partagé, accès aux données, menus déroulants), `popups.js` (zones cliquables, calques, popups), `sauvegarde.js` (sauvegarde locale, menu Projet, import / export) et `app.js` (rendu, tableau, vue du ciel, démarrage).

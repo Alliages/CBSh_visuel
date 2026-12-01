@@ -9,7 +9,7 @@ Décisions de conception et spécification détaillée : voir `claude/PASSATION_
 - [x] Représentation symbolique : une zone = une grande catégorie (la noue = toute la catégorie « eau »)
 - [x] Logo « Pousse » et favicons
 
-## Synthèse (état à la 0.9.6, version test)
+## Synthèse (état à la 0.9.8, version test)
 **Fonctionne** : calcul CBSh de deux scénarios (A, B) avec comparaison, vérifié sur un cas de référence ; Accueil (axonométrie cliquable, légendes à gauche et à droite, zones à 0 m² grisées, cartes de bascule ; vue du ciel à l'échelle, dimensions déduites de la surface du scénario affiché) ; saisie par popups de zone et par tableau (ajout, suppression des lignes vides) ; noms de scénarios modifiables ; onglet Aide intégré ; sauvegarde automatique dans le navigateur ; export / import JSON ; export CSV pour Excel. Réglages regroupés dans `js/config.js`. Logique dans des modules purs (formats, calcul, import / export, vue du ciel, étiquettes, saisie) ; interface en quatre scripts. 77 tests Node (calcul, cas de référence, données, validation, CSV, configuration, vue du ciel, étiquettes, saisie, page, sécurité, palette). Audits d'interface (impeccable, Web Interface Guidelines) traités en 0.9.4 et 0.9.5, audit du code en 0.9.6 ; axo et coupe allégés (679 et 248 Ko) ; politique de sécurité sans `'unsafe-inline'`.
 **Pour la 1.0** (première version annoncée et diffusée) : retours des testeurs de la 0.9.0 ; mise en page mobile (< 900 px) ; source du texte « végétalisation et photovoltaïque ».
 **Prochaine version technique** : à définir (pistes : tests de bout en bout dans le navigateur, mise en page mobile).
@@ -38,6 +38,7 @@ Décisions de conception et spécification détaillée : voir `claude/PASSATION_
 - [x] 0.9.4 corrections des audits d'interface (Web Interface Guidelines P1 à P3) : contraste et taille minimale des textes, plus de débordement à 390 px, lien d'évitement, sommaire de l'aide en liens, avertissement avant de perdre une saisie ou de remplacer un projet, messages d'erreur reliés aux champs, vue et scénario dans l'adresse
 - [x] 0.9.5 corrections de l'audit impeccable : étiquettes à 0 m² et lettres inactives sans texte estompé, fondu et mention de défilement du tableau sur écran étroit, axo allégé de 28 % sans changement de rendu, textes ≥ 11 px, cible de renommage de 24 px, interlignages
 - [x] 0.9.6 audit du code : découpage de `app.js` (modules purs `formats`, `etiquettes`, `saisie` ; interface `etat`, `popups`, `sauvegarde`, `app`), rangement des étiquettes mémorisé et borné, politique de sécurité sans `'unsafe-inline'`, champs `substrat` / `vegetation` dans la nomenclature, styles de la vue du ciel dans `config.js`, coupe allégée, espace insécable corrigé
+- [x] 0.9.8 retouches de l'axo : sol des terrasses sous l'acrotère, garde-corps retourné sur l'acrotère du plot, portes de rez-de-chaussée jusqu'au sol, store et lianes des balcons supprimés
 
 ## Idées / évolutions
 - [ ] Vue du ciel : tranches de sol / coupes sur les bords du plan ; modes Catégorie, Strates et Coef. (boutons encore inactifs) ; popup de la zone choisie directement depuis le plan
